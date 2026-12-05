@@ -1,0 +1,57 @@
+package com.gdgocwidyatama.sukiwalls.ui.screens.preview
+
+import java.io.IOException
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.*
+import org.junit.Test
+
+class WallpaperApplicationTest {
+    @Test fun `positive wallpaper ID applies the loaded image to the requested target`() = runTest {
+        val image = Any()
+        val calls = mutableListOf<Pair<Any, Int>>()
+        applyWallpaper(target = 2, loadImage = { image }, setImage = { bitmap, target ->
+            calls += bitmap to target
+            42
+        })
+        assertEquals(listOf(image to 2), calls)
+    }
+
+    @Test fun `zero wallpaper ID is a failure instead of success`() = runTest {
+        try {
+            applyWallpaper(target = 3, loadImage = { Any() }, setImage = { _, _ -> 0 })
+            fail("A zero application ID must fail")
+        } catch (_: IOException) { }
+    }
+
+    @Test fun `missing image never invokes the system wallpaper boundary`() = runTest {
+        var applied = false
+        try {
+            applyWallpaper<Any>(target = 1, loadImage = { null }, setImage = { _, _ -> applied = true; 1 })
+            fail("A missing image must fail")
+        } catch (_: IOException) { }
+        assertFalse(applied)
+    }
+
+    @Test fun `system application exception reaches the caller unchanged`() = runTest {
+        val denied = SecurityException("Wallpaper change denied")
+        try {
+            applyWallpaper(target = 1, loadImage = { Any() }, setImage = { _, _ -> throw denied })
+            fail("Application errors must reach the UI failure handler")
+        } catch (failure: SecurityException) {
+            assertSame(denied, failure)
+        }
+    }
+
+    @Test fun `cancelled image loading never applies a wallpaper`() = runTest {
+        var applied = false
+        val cancelled = CancellationException("Preview closed")
+        try {
+            applyWallpaper<Any>(target = 3, loadImage = { throw cancelled }, setImage = { _, _ -> applied = true; 7 })
+            fail("Cancellation must propagate")
+        } catch (failure: CancellationException) {
+            assertSame(cancelled, failure)
+        }
+        assertFalse(applied)
+    }
+}

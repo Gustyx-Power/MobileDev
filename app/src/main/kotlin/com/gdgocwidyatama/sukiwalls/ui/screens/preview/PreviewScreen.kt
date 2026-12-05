@@ -25,12 +25,14 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -51,8 +53,8 @@ import com.gdgocwidyatama.sukiwalls.ui.screens.preview.components.ApplyWallpaper
 import com.gdgocwidyatama.sukiwalls.ui.screens.preview.components.Lockscreen2DCarouselPager
 import com.gdgocwidyatama.sukiwalls.ui.screens.preview.components.LockscreenCustomizerDock
 import com.gdgocwidyatama.sukiwalls.ui.screens.preview.components.PreviewTopBar
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Text
@@ -70,7 +72,8 @@ fun PreviewScreen(
     val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
 
-    val allWallpapers = wallpapers
+    // Snapshot once per selection so a catalog refresh cannot shift any pager.
+    val previewCollection = remember(wallpaper) { previewWallpapers(wallpaper, wallpapers) }
 
     val categories = remember {
         listOf(
@@ -82,11 +85,8 @@ fun PreviewScreen(
         )
     }
 
-    val wallpapersByCategory = remember(allWallpapers) {
-        categories.associateWith { cat ->
-            val matches = allWallpapers.filter { it.category.equals(cat.displayName, ignoreCase = true) }
-            if (matches.isNotEmpty()) matches else allWallpapers.take(5)
-        }
+    val wallpapersByCategory = remember(previewCollection, categories) {
+        categories.associateWith { previewCollection }
     }
 
     val initialCategory = remember(wallpaper) {
@@ -96,37 +96,31 @@ fun PreviewScreen(
     val initialCategoryIndex = remember(initialCategory) {
         categories.indexOf(initialCategory).coerceAtLeast(0)
     }
-    val initialWallpaperIndex = remember(wallpaper, wallpapersByCategory, initialCategory) {
-        val list = wallpapersByCategory[initialCategory] ?: emptyList()
-        val idx = list.indexOfFirst { it.id == wallpaper.id }
-        if (idx >= 0) idx else 0
-    }
-
-    // Vertical Pager: Category layers (Klasik -> Rombo -> Majalah -> Geometri -> Minimalis)
+    // Vertical layers change the clock style independently of API categories.
     val verticalPagerState = rememberPagerState(
         initialPage = initialCategoryIndex,
         pageCount = { categories.size },
     )
 
-    // Horizontal Pagers: Each category layer has its own horizontal wallpaper carousel
+    // Every clock style starts with the wallpaper selected on Home.
     val hPagerKlasik = rememberPagerState(
-        initialPage = if (initialCategory == LockscreenClockStyle.KLASIK) initialWallpaperIndex else 0,
+        initialPage = 0,
         pageCount = { wallpapersByCategory[LockscreenClockStyle.KLASIK]?.size ?: 0 },
     )
     val hPagerRombo = rememberPagerState(
-        initialPage = if (initialCategory == LockscreenClockStyle.ROMBO) initialWallpaperIndex else 0,
+        initialPage = 0,
         pageCount = { wallpapersByCategory[LockscreenClockStyle.ROMBO]?.size ?: 0 },
     )
     val hPagerMajalah = rememberPagerState(
-        initialPage = if (initialCategory == LockscreenClockStyle.MAJALAH) initialWallpaperIndex else 0,
+        initialPage = 0,
         pageCount = { wallpapersByCategory[LockscreenClockStyle.MAJALAH]?.size ?: 0 },
     )
     val hPagerGeometri = rememberPagerState(
-        initialPage = if (initialCategory == LockscreenClockStyle.GEOMETRI) initialWallpaperIndex else 0,
+        initialPage = 0,
         pageCount = { wallpapersByCategory[LockscreenClockStyle.GEOMETRI]?.size ?: 0 },
     )
     val hPagerMinimalis = rememberPagerState(
-        initialPage = if (initialCategory == LockscreenClockStyle.MINIMALIS) initialWallpaperIndex else 0,
+        initialPage = 0,
         pageCount = { wallpapersByCategory[LockscreenClockStyle.MINIMALIS]?.size ?: 0 },
     )
 
@@ -139,6 +133,7 @@ fun PreviewScreen(
             LockscreenClockStyle.MINIMALIS to hPagerMinimalis,
         )
     }
+    val previewSelection = remember(horizontalPagerStates) { PreviewPagerSelection(horizontalPagerStates) }
 
     var isCustomizerOpen by remember { mutableStateOf(false) }
     var lockConfig by remember { mutableStateOf(LockscreenConfig()) }
@@ -154,9 +149,13 @@ fun PreviewScreen(
     )
 
     val currentCategory = categories.getOrElse(verticalPagerState.currentPage) { LockscreenClockStyle.KLASIK }
-    val currentCategoryWallpapers = wallpapersByCategory[currentCategory] ?: emptyList()
-    val currentHPager = horizontalPagerStates[currentCategory]
-    val currentWallpaper = currentCategoryWallpapers.getOrNull(currentHPager?.currentPage ?: 0) ?: wallpaper
+    val currentHPager = horizontalPagerStates.getValue(currentCategory)
+    LaunchedEffect(currentCategory, currentHPager, previewSelection) {
+        snapshotFlow { currentHPager.currentPage }.collect { page ->
+            previewSelection.onWallpaperChanged(currentCategory, page)
+        }
+    }
+    val currentWallpaper = previewCollection.getOrElse(previewSelection.wallpaperIndex) { wallpaper }
 
     BackHandler(enabled = true) {
         if (isCustomizerOpen) {
@@ -190,7 +189,7 @@ fun PreviewScreen(
                     },
                     onApplyClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        showBottomSheet = true
+                        if (!isApplying) showBottomSheet = true
                     },
                 )
 
@@ -287,29 +286,31 @@ fun PreviewScreen(
                 val appContext = context.applicationContext
                 scope.launch {
                     try {
-                        withContext(NonCancellable + Dispatchers.IO) {
+                        withContext(Dispatchers.IO) {
                             val targetUrl = currentWallpaper.downloadUrl.ifBlank { currentWallpaper.imageUrl }
-                            val bitmap = when {
-                                currentWallpaper.drawableResId != 0 -> {
-                                    BitmapFactory.decodeResource(appContext.resources, currentWallpaper.drawableResId)
-                                }
-                                targetUrl.isNotBlank() -> {
-                                    ImageCacheManager.loadImage(appContext, targetUrl)
-                                }
-                                else -> null
-                            }
-                            if (bitmap != null) {
-                                val wm = WallpaperManager.getInstance(appContext)
-                                wm.setBitmap(bitmap, null, true, flag)
-                            }
+                            applyWallpaper(
+                                target = flag,
+                                loadImage = {
+                                    when {
+                                        currentWallpaper.drawableResId != 0 -> BitmapFactory.decodeResource(appContext.resources, currentWallpaper.drawableResId)
+                                        targetUrl.isNotBlank() -> ImageCacheManager.loadImage(appContext, targetUrl)
+                                        else -> null
+                                    }
+                                },
+                                setImage = { bitmap, target ->
+                                    WallpaperManager.getInstance(appContext).setBitmap(bitmap, null, true, target)
+                                },
+                            )
                         }
                         Toast.makeText(
                             appContext,
                             appContext.getString(R.string.wallpaper_applied_success),
                             Toast.LENGTH_SHORT,
                         ).show()
-                    } catch (e: Exception) {
-                        Toast.makeText(appContext, "Gagal menerapkan: ${e.message}", Toast.LENGTH_SHORT).show()
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        Toast.makeText(appContext, appContext.getString(R.string.wallpaper_applied_failure), Toast.LENGTH_SHORT).show()
                     } finally {
                         isApplying = false
                     }

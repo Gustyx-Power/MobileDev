@@ -65,6 +65,7 @@
     <string name="apply_home_subtitle">Hanya Layar Utama</string>
     <string name="apply_home_desc">Terapkan wallpaper secara eksklusif ke layar beranda launcher.</string>
     <string name="wallpaper_applied_success">Wallpaper berhasil diterapkan!</string>
+    <string name="wallpaper_applied_failure">Wallpaper belum berhasil diterapkan. Periksa koneksi atau pilih gambar lain, lalu coba lagi.</string>
 
     <!-- 4. Lockscreen Expressive & Customizer -->
     <string name="lockscreen_customize_title">Kustomisasi Layar Kunci</string>
