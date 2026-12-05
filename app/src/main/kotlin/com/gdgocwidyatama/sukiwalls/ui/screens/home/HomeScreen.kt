@@ -24,6 +24,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.gdgocwidyatama.sukiwalls.R
 import com.gdgocwidyatama.sukiwalls.data.model.Wallpaper
+import com.gdgocwidyatama.sukiwalls.data.repository.WallpaperCatalogState
+import com.gdgocwidyatama.sukiwalls.ui.screens.home.components.CatalogStatusCard
 import com.gdgocwidyatama.sukiwalls.ui.screens.home.components.CollectionHeader
 import com.gdgocwidyatama.sukiwalls.ui.screens.home.components.EmptyCollection
 import com.gdgocwidyatama.sukiwalls.ui.screens.home.components.FeaturedWallpaper
@@ -42,6 +44,8 @@ fun HomeScreen(
     selectedCategory: String?,
     onCategorySelected: (String?) -> Unit,
     gridState: LazyGridState,
+    catalogState: WallpaperCatalogState,
+    onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val categories = remember(wallpapers) { wallpapers.wallpaperCategories() }
@@ -72,6 +76,9 @@ fun HomeScreen(
             }
             item(key = "categories", span = { GridItemSpan(maxLineSpan) }, contentType = "categories") {
                 WallpaperCategoryRow(categories, activeCategory, onCategorySelected)
+            }
+            item(key = "catalog_status", span = { GridItemSpan(maxLineSpan) }, contentType = "catalog_status") {
+                CatalogStatusCard(catalogState, onRefresh)
             }
             item(key = "collection", span = { GridItemSpan(maxLineSpan) }, contentType = "collection") {
                 CollectionHeader(
@@ -119,6 +126,7 @@ private fun HomePreview() {
             ),
             onWallpaperClick = {}, onSettingsClick = {}, query = "", onQueryChanged = {},
             selectedCategory = null, onCategorySelected = {}, gridState = rememberLazyGridState(),
+            catalogState = WallpaperCatalogState(remoteCount = 20), onRefresh = {},
         )
     }
 }
@@ -129,7 +137,7 @@ private fun HomeNoMatchesPreview() {
     com.gdgocwidyatama.sukiwalls.theme.SukiTheme(dynamicColor = false) {
         HomeScreen(
             listOf(Wallpaper("amber", "Golden Ribbon", "Suki Studio", "Abstract")), {}, {},
-            "unicorn", {}, null, {}, rememberLazyGridState(),
+            "unicorn", {}, null, {}, rememberLazyGridState(), WallpaperCatalogState(), {},
         )
     }
 }

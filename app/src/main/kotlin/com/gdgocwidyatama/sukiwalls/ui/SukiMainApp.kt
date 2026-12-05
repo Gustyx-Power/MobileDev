@@ -22,10 +22,13 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -39,6 +42,7 @@ import com.gdgocwidyatama.sukiwalls.data.repository.UserPreferencesRepository
 import com.gdgocwidyatama.sukiwalls.data.repository.WallpaperRepository
 import com.gdgocwidyatama.sukiwalls.theme.SukiTheme
 import com.gdgocwidyatama.sukiwalls.ui.components.FloatingNavBar
+import com.gdgocwidyatama.sukiwalls.ui.components.LocalImageRetryGeneration
 import com.gdgocwidyatama.sukiwalls.ui.navigation.AppScreen
 import com.gdgocwidyatama.sukiwalls.ui.navigation.SukiTab
 import com.gdgocwidyatama.sukiwalls.ui.screens.contributors.ContributorsScreen
@@ -46,6 +50,7 @@ import com.gdgocwidyatama.sukiwalls.ui.screens.home.HomeScreen
 import com.gdgocwidyatama.sukiwalls.ui.screens.preview.PreviewScreen
 import com.gdgocwidyatama.sukiwalls.ui.screens.settings.SettingsScreen
 import com.gdgocwidyatama.sukiwalls.ui.screens.setup.SetupScreen
+import kotlinx.coroutines.launch
 
 @Composable
 fun SukiMainApp() {
@@ -58,6 +63,8 @@ fun SukiMainApp() {
     val wallpaperRepo = remember { WallpaperRepository.getInstance(context) }
     val catalogState by wallpaperRepo.state.collectAsStateWithLifecycle()
     val wallpapers = catalogState.wallpapers
+    var imageRetryGeneration by remember { mutableIntStateOf(0) }
+    val scope = rememberCoroutineScope()
     LaunchedEffect(wallpaperRepo) { wallpaperRepo.refresh() }
     val contributors by ContributorRepository.contributors.collectAsStateWithLifecycle()
 
@@ -136,16 +143,23 @@ fun SukiMainApp() {
                         is AppScreen.MainTab -> {
                             when (screen.tab) {
                                 SukiTab.HOME -> {
-                                    HomeScreen(
-                                        wallpapers = wallpapers,
-                                        onWallpaperClick = { activeScreen = AppScreen.Preview(it) },
-                                        onSettingsClick = { activeScreen = AppScreen.Settings },
-                                        query = homeQuery,
-                                        onQueryChanged = { homeQuery = it },
-                                        selectedCategory = homeCategory,
-                                        onCategorySelected = { homeCategory = it },
-                                        gridState = homeGridState,
-                                    )
+                                    CompositionLocalProvider(LocalImageRetryGeneration provides imageRetryGeneration) {
+                                        HomeScreen(
+                                            wallpapers = wallpapers,
+                                            onWallpaperClick = { activeScreen = AppScreen.Preview(it) },
+                                            onSettingsClick = { activeScreen = AppScreen.Settings },
+                                            query = homeQuery,
+                                            onQueryChanged = { homeQuery = it },
+                                            selectedCategory = homeCategory,
+                                            onCategorySelected = { homeCategory = it },
+                                            gridState = homeGridState,
+                                            catalogState = catalogState,
+                                            onRefresh = {
+                                                imageRetryGeneration++
+                                                scope.launch { wallpaperRepo.refresh() }
+                                            },
+                                        )
+                                    }
                                 }
                                 SukiTab.CONTRIBUTORS -> {
                                     ContributorsScreen(contributors = contributors)

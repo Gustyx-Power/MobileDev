@@ -34,6 +34,22 @@
         <item quantity="one">%d wallpaper to make your own</item>
         <item quantity="other">%d wallpapers to make your own</item>
     </plurals>
+    <string name="catalog_loading_title">Finding fresh walls…</string>
+    <string name="catalog_loading_body">Checking the latest GDGoC collection. Keep exploring while we look.</string>
+    <string name="catalog_ready_title">Your collection, together</string>
+    <string name="catalog_cached_title">Your saved collection</string>
+    <string name="catalog_cached_body">Showing your saved GDGoC collection alongside Suki favorites.</string>
+    <string name="catalog_error_title">Your collection is still here</string>
+    <string name="catalog_error_cached">Couldn’t update the collection. Showing the last saved catalog. Try again when you’re connected.</string>
+    <string name="catalog_error_fallback">Couldn’t load new GDGoC walls. Explore Suki favorites or try again in a moment.</string>
+    <string name="catalog_storage_error">New walls are here, but couldn’t be saved for offline use. Try refreshing.</string>
+    <string name="catalog_empty_remote">Your Suki favorites are ready. Refresh to check for new GDGoC walls.</string>
+    <string name="catalog_refresh">Refresh collection</string>
+    <string name="catalog_retry">Retry loading collection</string>
+    <plurals name="catalog_remote_count">
+        <item quantity="one">%d GDGoC wallpaper, alongside your Suki favorites.</item>
+        <item quantity="other">%d GDGoC wallpapers, alongside your Suki favorites.</item>
+    </plurals>
 
     <!-- 3. Preview & Apply Bottom Sheet -->
     <string name="preview_crafted_by">Crafted by %1$s</string>
