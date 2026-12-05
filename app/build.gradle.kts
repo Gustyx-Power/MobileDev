@@ -67,6 +67,9 @@ dependencies {
     implementation(libs.okhttp)
 
     testImplementation(libs.junit)
+    testImplementation(libs.json)
+    testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(libs.kotlinx.coroutines.test)
 
     implementation("top.yukonga.miuix.kmp:miuix-ui:0.9.4")
 }
