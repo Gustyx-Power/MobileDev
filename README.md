@@ -52,10 +52,10 @@ Template ini menyediakan kerangka awal (*starter template*) dengan prinsip *true
 
 Sebelum mulai, pastikan perangkat laptop kamu telah terpasang perlengkapan berikut:
 
-- **Android Studio**: Android Studio Ladybug (2024.2+) atau versi lebih baru.
+- **Android Studio**: Versi yang mendukung Android Gradle Plugin `9.5.3`.
 - **JDK**: Java Development Kit 17 atau 21.
 - **Android SDK**:
-  - `compileSdk`: 36
+  - `compileSdk`: 37.1 (API 37, minor API level 1)
   - `targetSdk`: 36
   - `minSdk`: 26 (Android 8.0 Oreo ke atas)
 - **Device Uji**: Smartphone Android fisik (sangat disarankan) atau Android Emulator dengan API level 26+.
@@ -85,6 +85,59 @@ cd MobileDev
 2. Sambungkan smartphone ke laptop via kabel data atau Wireless Debugging.
 3. Pastikan perangkat terdeteksi di toolbar atas Android Studio.
 4. Klik tombol hijau **Run 'app'** (`Shift + F10`).
+
+### 4. Build Debug APK dari Windows
+
+Buka terminal di folder proyek, lalu jalankan:
+
+```powershell
+.\build-debug.bat
+```
+
+Script menjalankan Gradle `:app:assembleDebug` melalui `build-debug.ps1`. Build ini tidak membutuhkan HP, emulator, maupun ADB. JDK dan Android SDK tetap harus terpasang seperti pada persyaratan di atas. APK hasil build berada di `app\build\outputs\apk\debug\app-debug.apk`.
+
+Opsi lain yang tersedia:
+
+```powershell
+.\build-debug.bat -Clean                 # Bersihkan hasil lama sebelum build
+.\build-debug.bat -Install               # Build, install ke perangkat ADB, lalu buka aplikasi
+.\build-debug.bat -Device SERIAL         # Pilih perangkat jika ada lebih dari satu
+.\build-debug.bat -MuMu                  # Hubungkan MuMuPlayer, build, lalu install
+.\build-debug.bat -Install -SkipLaunch   # Install tanpa membuka aplikasi
+.\build-debug.bat -Help                  # Lihat semua opsi
+```
+
+`-Install` bisa memakai perangkat USB, emulator, atau HP yang sudah terhubung lewat Wi-Fi. Script mencari ADB dari SDK di `local.properties`, `ANDROID_HOME`, `ANDROID_SDK_ROOT`, lokasi SDK standar Windows, atau `PATH`. Opsi `-MuMu` juga mendukung lokasi ADB MuMu pada script sebelumnya. Jika beberapa perangkat tersedia, tentukan target dengan `-Device`.
+
+### 5. Wireless Debugging Tanpa Kabel (Android 11+)
+
+HP **Android 11 ke atas** mendukung pairing ADB melalui Wi-Fi tanpa pernah terhubung lewat USB. Pastikan HP dan laptop terhubung ke **jaringan Wi-Fi yang sama** dan **Android SDK Platform-tools** sudah diperbarui lewat SDK Manager di Android Studio.
+
+1. Aktifkan **Developer options / Opsi pengembang** di HP, biasanya dengan mengetuk **Build number / Nomor bentukan** tujuh kali pada informasi perangkat.
+2. Buka **Developer options > Wireless debugging / Debugging nirkabel**, aktifkan, lalu izinkan untuk jaringan tersebut.
+3. Catat **IP address & port** pada halaman utama Wireless debugging. Ini adalah **alamat koneksi**, misalnya `192.168.1.10:40123`.
+4. Pilih **Pair device with pairing code / Pasangkan perangkat dengan kode penyambungan**. Biarkan dialog terbuka dan catat alamat pairing serta kode enam digit. **Port pairing berbeda dari port koneksi**, misalnya `192.168.1.10:37123`.
+5. Jalankan perintah berikut, ganti kedua alamat sesuai yang ditampilkan HP:
+
+   ```powershell
+   .\build-debug.bat -Pair 192.168.1.10:37123 -Connect 192.168.1.10:40123
+   ```
+
+6. Ketik kode pairing dari HP saat prompt ADB memintanya. Setelah pairing dan koneksi berhasil, script membuat APK, menginstall, lalu membuka aplikasi di HP.
+
+Untuk build dan install berikutnya, cukup gunakan alamat koneksi saat ini:
+
+```powershell
+.\build-debug.bat -Connect 192.168.1.10:40123
+```
+
+Pairing biasanya cukup sekali selama laptop masih tercantum di **Paired devices**. IP atau port koneksi bisa berubah ketika Wireless debugging dinyalakan ulang atau jaringan berganti, jadi cek kembali halaman utama jika gagal tersambung. Jika jaringan kampus/kantor memblokir komunikasi antarperangkat, coba jaringan Wi-Fi lain yang mengizinkannya.
+
+Sesudah terhubung, HP juga tersedia sebagai target **Run/Debug** di Android Studio untuk breakpoint dan Logcat. Alternatif pairing melalui Android Studio: pilih **Pair Devices Using Wi-Fi** pada daftar perangkat, lalu gunakan QR code atau pairing code.
+
+Pada **Android 10 ke bawah**, cara ADB Wi-Fi standar membutuhkan koneksi USB untuk aktivasi awal. Jika tidak memiliki kabel, kamu tetap bisa membuat APK dengan `build-debug.bat`, mengirimkannya ke HP, lalu memasangnya secara manual; cara ini tidak menyediakan sesi debugging ADB.
+
+Referensi: [panduan resmi Android tentang koneksi ADB melalui Wi-Fi](https://developer.android.com/tools/adb#connect-to-a-device-over-wi-fi).
 
 ---
 

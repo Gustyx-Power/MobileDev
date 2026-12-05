@@ -1,152 +1,216 @@
 <#
 .SYNOPSIS
-    Script otomatis untuk kompilasi debug APK dan install langsung ke MuMuPlayer.
+    Build debug APK, dengan opsi install ke HP atau emulator melalui ADB.
 .DESCRIPTION
-    1. Otomatis mendeteksi dan menghubungkan ADB ke MuMuPlayer (port 16384 / 7555).
-    2. Menjalankan Gradle assembleDebug.
-    3. Menginstall app-debug.apk langsung ke MuMuPlayer.
-    4. Menjalankan (launch) MainActivity aplikasi di MuMuPlayer.
+    Tanpa parameter, hanya membuat APK dan tidak membutuhkan perangkat atau ADB.
+    Gunakan -Install untuk perangkat yang sudah terhubung, -Connect untuk Wi-Fi,
+    atau -MuMu untuk menghubungkan port lokal MuMuPlayer.
+    Pairing Wireless Debugging pertama kali menggunakan -Pair bersama -Connect.
+    Kode pairing dimasukkan langsung pada prompt ADB, bukan disimpan di script.
 #>
 
 [CmdletBinding()]
 param(
+    [switch]$Clean,
+    [switch]$Install,
+    [string]$Device,
+    [string]$Connect,
+    [string]$Pair,
+    [switch]$MuMu,
     [switch]$SkipLaunch,
-    [switch]$Clean
+    [switch]$Help
 )
 
-# Menggunakan Continue agar output stderr adb (seperti status daemon) tidak memicu error terminasi PowerShell
+# Status daemon ADB ditulis ke stderr. Periksa exit code setiap proses secara eksplisit.
 $ErrorActionPreference = "Continue"
+Set-Location -LiteralPath $PSScriptRoot -ErrorAction Stop
 
-Write-Host "==========================================" -ForegroundColor Cyan
-Write-Host "   LuminaWalls - Build & Install to MuMu  " -ForegroundColor Cyan
-Write-Host "==========================================" -ForegroundColor Cyan
+if ($Help) {
+    Write-Host @"
+Pemakaian dari PowerShell atau terminal di folder proyek:
+  .\build-debug.bat                         Build APK saja (tanpa perangkat)
+  .\build-debug.bat -Clean                  Clean lalu build APK
+  .\build-debug.bat -Install                Build, install, dan buka aplikasi
+  .\build-debug.bat -Device SERIAL          Install ke perangkat tertentu
+  .\build-debug.bat -Connect IP:PORT        Hubungkan Wi-Fi, build, lalu install
+  .\build-debug.bat -Pair IP:PAIR_PORT -Connect IP:CONNECT_PORT
+                                           Pairing pertama kali, lalu install
+  .\build-debug.bat -MuMu                   Build dan install ke MuMuPlayer
+  Tambahkan -SkipLaunch untuk install tanpa membuka aplikasi.
 
-# 1. Pastikan lokasi adb
-$adb = (Get-Command adb -ErrorAction SilentlyContinue).Source
-if (-not $adb -or -not (Test-Path $adb)) {
-    $fallbackPaths = @(
-        "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe",
-        "$env:ANDROID_HOME\platform-tools\adb.exe",
-        "$env:ANDROID_SDK_ROOT\platform-tools\adb.exe",
-        "D:\MuMuPlayerGlobal\nx_device\15.0\shell\adb.exe",
-        "D:\MuMuPlayerGlobal\nx_main\adb.exe"
-    )
-    foreach ($path in $fallbackPaths) {
-        if ($path -and (Test-Path $path)) {
-            $adb = $path
-            break
-        }
-    }
+Wireless Debugging tanpa kabel membutuhkan HP Android 11+ dan Wi-Fi yang sama.
+Port pairing berasal dari dialog 'Pair using pairing code'. Port koneksi berasal
+dari halaman utama 'Wireless debugging'. Kedua port tersebut berbeda.
+"@
+    exit 0
 }
 
-if (-not $adb -or -not (Test-Path $adb)) {
-    Write-Host "[ERROR] adb.exe tidak ditemukan di PATH maupun Android SDK!" -ForegroundColor Red
-    Write-Host "Silakan pastikan Android SDK Platform-tools sudah terpasang." -ForegroundColor Yellow
+if ($Pair -and -not $Connect) {
+    Write-Host "[ERROR] Gunakan -Pair IP:PAIR_PORT bersama -Connect IP:CONNECT_PORT." -ForegroundColor Red
     exit 1
 }
 
-Write-Host "[1/4] Mencari dan menghubungkan ke MuMuPlayer..." -ForegroundColor Green
-
-# Hubungkan port umum MuMuPlayer (16384 untuk MuMu 12 instance 0, 7555 untuk MuMu versi klasik)
-& $adb connect 127.0.0.1:16384 *>$null
-& $adb connect 127.0.0.1:7555 *>$null
-
-# Ambil daftar device yang statusnya 'device'
-$devicesRaw = & $adb devices
-$activeDevices = @()
-
-foreach ($line in $devicesRaw) {
-    if ($line -match '^([^\s]+)\s+device$') {
-        $activeDevices += $matches[1]
-    }
+if ($MuMu -and ($Pair -or $Connect)) {
+    Write-Host "[ERROR] Pilih -MuMu atau koneksi Wi-Fi melalui -Pair/-Connect." -ForegroundColor Red
+    exit 1
 }
 
-if ($activeDevices.Count -eq 0) {
-    Write-Host "[WARNING] MuMuPlayer belum terdeteksi aktif." -ForegroundColor Yellow
-    # Cek apakah proses MuMu berjalan
-    $mumuProc = Get-Process | Where-Object { $_.ProcessName -match "mumu|nemu" }
-    if (-not $mumuProc) {
-        Write-Host "MuMuPlayer tampaknya belum dibuka. Silakan jalankan MuMuPlayer terlebih dahulu!" -ForegroundColor Red
-    } else {
-        Write-Host "Menunggu 5 detik untuk inisialisasi emulator..." -ForegroundColor Yellow
-        Start-Sleep -Seconds 5
-        & $adb connect 127.0.0.1:16384 *>$null
-        $devicesRaw = & $adb devices
-        foreach ($line in $devicesRaw) {
-            if ($line -match '^([^\s]+)\s+device$') {
-                $activeDevices += $matches[1]
+$gradlew = Join-Path $PSScriptRoot "gradlew.bat"
+if (-not (Test-Path -LiteralPath $gradlew -PathType Leaf)) {
+    Write-Host "[ERROR] gradlew.bat tidak ditemukan di $PSScriptRoot!" -ForegroundColor Red
+    exit 1
+}
+
+$shouldInstall = $Install -or $Device -or $Connect -or $MuMu
+$targetDevice = $null
+
+if ($shouldInstall) {
+    # Utamakan Platform-tools SDK karena ADB bawaan emulator bisa terlalu lama untuk pairing.
+    $sdkRoots = @($env:ANDROID_HOME, $env:ANDROID_SDK_ROOT)
+    if ($env:LOCALAPPDATA) {
+        $sdkRoots += Join-Path $env:LOCALAPPDATA "Android\Sdk"
+    }
+    $localProperties = Join-Path $PSScriptRoot "local.properties"
+    if (Test-Path -LiteralPath $localProperties) {
+        foreach ($line in (Get-Content -LiteralPath $localProperties)) {
+            if ($line -match '^\s*sdk\.dir\s*=\s*(.+)$') {
+                $sdkRoots = @($matches[1].Trim().Replace('\:', ':').Replace('\\', '\')) + $sdkRoots
+                break
             }
         }
     }
+
+    $adbCandidates = @($sdkRoots | Where-Object { $_ } | ForEach-Object {
+        Join-Path $_ "platform-tools\adb.exe"
+    })
+    $adbCommand = Get-Command adb.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($adbCommand) {
+        $adbCandidates += $adbCommand.Source
+    }
+    if ($MuMu) {
+        $adbCandidates += @(
+            "D:\MuMuPlayerGlobal\nx_device\15.0\shell\adb.exe",
+            "D:\MuMuPlayerGlobal\nx_main\adb.exe"
+        )
+    }
+    $adb = $adbCandidates | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+
+    if (-not $adb) {
+        Write-Host "[ERROR] adb.exe tidak ditemukan. Pasang Android SDK Platform-tools melalui SDK Manager." -ForegroundColor Red
+        Write-Host "Untuk build APK saja, jalankan .\build-debug.bat tanpa opsi install." -ForegroundColor Yellow
+        exit 1
+    }
+    Write-Host "[ADB] Menggunakan $adb" -ForegroundColor Cyan
+
+    if ($Pair) {
+        Write-Host "[ADB] Pairing ke $Pair. Masukkan kode dari HP saat diminta ADB." -ForegroundColor Green
+        & $adb pair $Pair
+        if ($LASTEXITCODE -ne 0) {
+            Write-Host "[ERROR] Pairing gagal. Periksa port pairing dan kode pada dialog HP." -ForegroundColor Red
+            exit 1
+        }
+    }
+
+    if ($Connect) {
+        Write-Host "[ADB] Menghubungkan ke $Connect..." -ForegroundColor Green
+        & $adb connect $Connect
+        if ($LASTEXITCODE -ne 0) {
+            Write-Host "[ERROR] Koneksi gagal. Gunakan port dari halaman utama Wireless debugging." -ForegroundColor Red
+            exit 1
+        }
+    }
+
+    if ($MuMu) {
+        & $adb connect 127.0.0.1:16384 *> $null
+        & $adb connect 127.0.0.1:7555 *> $null
+    }
+
+    $devicesRaw = @(& $adb devices)
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "[ERROR] Gagal membaca daftar perangkat ADB." -ForegroundColor Red
+        exit 1
+    }
+    $activeDevices = @(foreach ($line in $devicesRaw) {
+        if ($line -match '^(\S+)\s+device\s*$') {
+            $matches[1]
+        }
+    })
+
+    if ($Device) {
+        $targetDevice = $Device
+    } elseif ($Connect) {
+        $targetDevice = $Connect
+    } else {
+        $candidates = $activeDevices
+        if ($MuMu) {
+            $candidates = @($activeDevices | Where-Object { $_ -in @("127.0.0.1:16384", "127.0.0.1:7555") })
+        }
+        if ($candidates.Count -gt 1) {
+            Write-Host "[ERROR] Ada beberapa perangkat. Pilih target dengan -Device SERIAL:" -ForegroundColor Red
+            $candidates | ForEach-Object { Write-Host "  $_" }
+            exit 1
+        }
+        if ($candidates.Count -eq 1) {
+            $targetDevice = $candidates[0]
+        }
+    }
+
+    if (-not $targetDevice -or $targetDevice -notin $activeDevices) {
+        Write-Host "[ERROR] Perangkat target belum tersambung atau belum berstatus 'device'." -ForegroundColor Red
+        Write-Host ($devicesRaw -join "`n")
+        Write-Host "Aktifkan Wireless debugging dan gunakan -Connect IP:PORT, atau buka MuMuPlayer untuk -MuMu." -ForegroundColor Yellow
+        Write-Host "Pastikan HP dan laptop ada di Wi-Fi yang sama; lakukan -Pair pada koneksi pertama." -ForegroundColor Yellow
+        exit 1
+    }
+    Write-Host "[ADB] Target install: $targetDevice" -ForegroundColor Cyan
 }
 
-if ($activeDevices.Count -eq 0) {
-    Write-Host "[ERROR] Tidak dapat mendeteksi emulator MuMuPlayer yang terhubung." -ForegroundColor Red
-    Write-Host "Pastikan MuMuPlayer sudah terbuka dan opsi USB Debugging / ADB aktif di pengaturan MuMu." -ForegroundColor Yellow
-    exit 1
-}
-
-# Pilih target device (utamakan port MuMu 127.0.0.1:16384 atau 127.0.0.1:7555 atau yang pertama)
-$targetDevice = $activeDevices | Where-Object { $_ -match "16384" } | Select-Object -First 1
-if (-not $targetDevice) {
-    $targetDevice = $activeDevices | Where-Object { $_ -match "7555" } | Select-Object -First 1
-}
-if (-not $targetDevice) {
-    $targetDevice = $activeDevices[0]
-}
-
-Write-Host "  -> Terhubung ke emulator: $targetDevice" -ForegroundColor Cyan
-
-# 2. Compile APK
-Write-Host "[2/4] Mengompilasi Debug APK via Gradle..." -ForegroundColor Green
-$gradleArgs = @("assembleDebug")
+Write-Host "[BUILD] Mengompilasi Debug APK via Gradle..." -ForegroundColor Green
+$gradleArgs = @(':app:assembleDebug', '--console=plain')
 if ($Clean) {
-    $gradleArgs = @("clean", "assembleDebug")
+    $gradleArgs = @('clean') + $gradleArgs
 }
-
-$gradlew = ".\gradlew.bat"
-if (-not (Test-Path $gradlew)) {
-    Write-Host "[ERROR] gradlew.bat tidak ditemukan di direktori saat ini ($PWD)!" -ForegroundColor Red
-    exit 1
-}
-
 & $gradlew @gradleArgs
-if ($LASTEXITCODE -ne 0) {
-    Write-Host "[ERROR] Kompilasi Gradle gagal dengan exit code $LASTEXITCODE!" -ForegroundColor Red
-    exit $LASTEXITCODE
+$buildStatus = $LASTEXITCODE
+if ($buildStatus -ne 0) {
+    Write-Host "[ERROR] Kompilasi Gradle gagal dengan exit code $buildStatus!" -ForegroundColor Red
+    exit $buildStatus
 }
 
-# 3. Verifikasi file APK
-$apkPath = "app\build\outputs\apk\debug\app-debug.apk"
-if (-not (Test-Path $apkPath)) {
+$apkPath = Join-Path $PSScriptRoot "app\build\outputs\apk\debug\app-debug.apk"
+if (-not (Test-Path -LiteralPath $apkPath -PathType Leaf)) {
     Write-Host "[ERROR] File APK tidak ditemukan di $apkPath!" -ForegroundColor Red
     exit 1
 }
 
-$apkInfo = Get-Item $apkPath
+$apkInfo = Get-Item -LiteralPath $apkPath
 $apkSizeMB = [math]::Round($apkInfo.Length / 1MB, 2)
-Write-Host "  -> APK berhasil diverifikasi ($apkSizeMB MB): $apkPath" -ForegroundColor Cyan
+Write-Host "[OK] APK debug berhasil dibuat ($apkSizeMB MB): $apkPath" -ForegroundColor Cyan
 
-# 4. Install ke MuMuPlayer
-Write-Host "[3/4] Menginstall APK ke MuMuPlayer ($targetDevice)..." -ForegroundColor Green
-$installOutput = & $adb -s $targetDevice install -r $apkPath 2>&1
+if (-not $shouldInstall) {
+    exit 0
+}
+
+Write-Host "[INSTALL] Menginstall APK ke $targetDevice..." -ForegroundColor Green
+$installOutput = @(& $adb -s $targetDevice install -r $apkPath 2>&1)
+$installStatus = $LASTEXITCODE
 Write-Host ($installOutput -join "`n")
 
-if (-not ($installOutput -match "Success")) {
+if ($installStatus -ne 0 -or -not ($installOutput -match '^\s*Success\s*$')) {
     Write-Host "[ERROR] Gagal menginstall APK ke $targetDevice!" -ForegroundColor Red
     exit 1
 }
-Write-Host "  -> Install berhasil!" -ForegroundColor Green
 
-# 5. Jalankan Aplikasi
 if (-not $SkipLaunch) {
-    Write-Host "[4/4] Membuka aplikasi di MuMuPlayer..." -ForegroundColor Green
-    $packageName = "com.gdgocwidyatama.sukiwalls"
-    $mainActivity = ".MainActivity"
-    & $adb -s $targetDevice shell am start -n "$packageName/$mainActivity"
-    Write-Host "  -> Aplikasi $packageName berhasil dijalankan!" -ForegroundColor Green
+    Write-Host "[LAUNCH] Membuka aplikasi di $targetDevice..." -ForegroundColor Green
+    $launchOutput = @(& $adb -s $targetDevice shell am start -W -n "com.gdgocwidyatama.sukiwalls/.MainActivity" 2>&1)
+    $launchStatus = $LASTEXITCODE
+    Write-Host ($launchOutput -join "`n")
+    if ($launchStatus -ne 0 -or ($launchOutput -match '^\s*(Error|Exception)')) {
+        Write-Host "[ERROR] APK terinstall, tetapi aplikasi gagal dibuka." -ForegroundColor Red
+        exit 1
+    }
 }
 
-Write-Host "==========================================" -ForegroundColor Cyan
-Write-Host "        SELESAI - APLIKASI AKTIF          " -ForegroundColor Green
-Write-Host "==========================================" -ForegroundColor Cyan
+Write-Host "[OK] Selesai. APK terinstall di $targetDevice." -ForegroundColor Green
+exit 0
