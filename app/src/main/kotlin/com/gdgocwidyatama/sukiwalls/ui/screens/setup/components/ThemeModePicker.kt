@@ -2,6 +2,8 @@ package com.gdgocwidyatama.sukiwalls.ui.screens.setup.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -29,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -49,6 +52,8 @@ fun ThemeModePicker(
     ) {
         listOf(AppThemeMode.FOLLOW_SYSTEM, AppThemeMode.LIGHT, AppThemeMode.DARK).forEach { mode ->
             val selected = mode == selectedMode
+            val iconPose by animateFloatAsState(if (selected) 1f else 0f,
+                animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(), label = "modeIcon")
             val (label, icon) = when (mode) {
                 AppThemeMode.FOLLOW_SYSTEM -> R.string.setup_theme_system to Icons.Rounded.PhoneAndroid
                 AppThemeMode.LIGHT -> R.string.setup_theme_light to Icons.Rounded.LightMode
@@ -82,7 +87,14 @@ fun ThemeModePicker(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Icon(if (selected) Icons.Rounded.CheckCircle else icon, null, modifier = Modifier.size(24.dp))
+                    AnimatedContent(selected, label = "modeSelection") { active ->
+                        Icon(if (active) Icons.Rounded.CheckCircle else icon, null,
+                            modifier = Modifier.size(24.dp).graphicsLayer {
+                                rotationZ = -12f * (1f - iconPose)
+                                scaleX = 0.9f + 0.1f * iconPose
+                                scaleY = scaleX
+                            })
+                    }
                     Text(stringResource(label), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                 }
             }

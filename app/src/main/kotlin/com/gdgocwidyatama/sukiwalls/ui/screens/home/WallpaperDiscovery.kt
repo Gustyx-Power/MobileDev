@@ -22,5 +22,24 @@ fun List<Wallpaper>.discoverWallpapers(
 fun List<Wallpaper>.featuredWallpaper(): Wallpaper? =
     firstOrNull { it.drawableResId != 0 } ?: firstOrNull()
 
+fun List<Wallpaper>.spotlightWallpapers(limit: Int = 5): List<Wallpaper> {
+    if (limit <= 0) return emptyList()
+    val unique = distinctBy { it.id }
+    val first = unique.featuredWallpaper() ?: return emptyList()
+    val selected = mutableListOf(first)
+    val categories = mutableSetOf(first.category)
+    unique.forEach { wallpaper ->
+        if (selected.size < limit && categories.add(wallpaper.category)) selected += wallpaper
+    }
+    unique.forEach { wallpaper ->
+        if (selected.size < limit && selected.none { it.id == wallpaper.id }) selected += wallpaper
+    }
+    return selected
+}
+
+fun spotlightPage(items: List<Wallpaper>, selectedId: String?, previousPage: Int): Int =
+    items.indexOfFirst { it.id == selectedId }.takeIf { it >= 0 }
+        ?: previousPage.coerceIn(0, (items.size - 1).coerceAtLeast(0))
+
 fun List<Wallpaper>.surpriseWallpaper(random: Random = Random.Default): Wallpaper? =
     randomOrNull(random)

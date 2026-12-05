@@ -24,22 +24,7 @@ object ContributorRepository {
         .readTimeout(10, TimeUnit.SECONDS)
         .build()
 
-    private val initialContributors = listOf(
-        Contributor(
-            name = "Dimas Dwi Ariyanto",
-            role = "Tech Division Instructor",
-            github = "https://github.com/dimasdwiar",
-            bio = "Lead Android Instructor at GDGoC Widyatama University.",
-            avatarLetter = "D",
-        ),
-        Contributor(
-            name = "GDGoC Widyatama Core Team",
-            role = "Organizer & Tech Lead",
-            github = "https://github.com/gdgocwidyatama",
-            bio = "Google Developer Groups on Campus - Widyatama University.",
-            avatarLetter = "G",
-        ),
-    )
+    private val initialContributors = localContributors()
 
     private val _contributors = MutableStateFlow<List<Contributor>>(initialContributors)
     val contributors: StateFlow<List<Contributor>> = _contributors.asStateFlow()
@@ -56,7 +41,7 @@ object ContributorRepository {
             _isLoading.value = true
             val remote = fetchFromGitHub(targetUrlOrRepo)
             if (remote.isNotEmpty()) {
-                _contributors.value = initialContributors + remote
+                _contributors.value = mergeContributors(initialContributors, remote)
                 hasFetched = true
             }
             _isLoading.value = false

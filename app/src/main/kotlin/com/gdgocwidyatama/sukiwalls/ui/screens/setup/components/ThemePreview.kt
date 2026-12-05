@@ -1,5 +1,6 @@
 package com.gdgocwidyatama.sukiwalls.ui.screens.setup.components
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -17,10 +18,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -28,10 +31,16 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.gdgocwidyatama.sukiwalls.R
+import com.gdgocwidyatama.sukiwalls.data.repository.AppThemeMode
 import com.gdgocwidyatama.sukiwalls.ui.components.expressive.SukiEmblem
 
 @Composable
-fun ThemePreview(modifier: Modifier = Modifier) {
+fun ThemePreview(mode: AppThemeMode, modifier: Modifier = Modifier) {
+    val pose by animateFloatAsState(when (mode) {
+        AppThemeMode.FOLLOW_SYSTEM -> 3f
+        AppThemeMode.LIGHT -> -6f
+        AppThemeMode.DARK -> 9f
+    }, animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(), label = "galleryPose")
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         shape = RoundedCornerShape(32.dp),
@@ -59,7 +68,10 @@ fun ThemePreview(modifier: Modifier = Modifier) {
                     fontWeight = FontWeight.Bold,
                 )
             }
-            MiniGallery(modifier = Modifier.size(126.dp, 202.dp).rotate(7f))
+            MiniGallery(modifier = Modifier.size(126.dp, 202.dp).graphicsLayer {
+                rotationZ = pose
+                translationY = -kotlin.math.abs(pose) * 0.4.dp.toPx()
+            })
         }
     }
 }

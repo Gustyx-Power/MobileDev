@@ -37,12 +37,15 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gdgocwidyatama.sukiwalls.data.repository.AppThemeMode
+import com.gdgocwidyatama.sukiwalls.data.network.ConnectionState
+import com.gdgocwidyatama.sukiwalls.data.network.observeConnectivity
 import com.gdgocwidyatama.sukiwalls.data.repository.ContributorRepository
 import com.gdgocwidyatama.sukiwalls.data.repository.UserPreferencesRepository
 import com.gdgocwidyatama.sukiwalls.data.repository.WallpaperRepository
 import com.gdgocwidyatama.sukiwalls.theme.SukiTheme
 import com.gdgocwidyatama.sukiwalls.ui.components.FloatingNavBar
 import com.gdgocwidyatama.sukiwalls.ui.components.LocalImageRetryGeneration
+import com.gdgocwidyatama.sukiwalls.ui.components.LocalConnectionState
 import com.gdgocwidyatama.sukiwalls.ui.navigation.AppScreen
 import com.gdgocwidyatama.sukiwalls.ui.navigation.SukiTab
 import com.gdgocwidyatama.sukiwalls.ui.screens.contributors.ContributorsScreen
@@ -59,11 +62,21 @@ fun SukiMainApp() {
 
     val isSetupCompleted by prefsRepo.isSetupCompleted.collectAsStateWithLifecycle()
     val themeMode by prefsRepo.themeMode.collectAsStateWithLifecycle()
+    val preferredClockStyle by prefsRepo.preferredClockStyle.collectAsStateWithLifecycle()
 
     val wallpaperRepo = remember { WallpaperRepository.getInstance(context) }
     val catalogState by wallpaperRepo.state.collectAsStateWithLifecycle()
     val wallpapers = catalogState.wallpapers
     var imageRetryGeneration by remember { mutableIntStateOf(0) }
+    val connectivity = remember(context) { observeConnectivity(context.applicationContext) }
+    val connection by connectivity.collectAsStateWithLifecycle(ConnectionState.UNKNOWN)
+    var previousConnection by remember { mutableStateOf(ConnectionState.UNKNOWN) }
+    LaunchedEffect(connection) {
+        if (previousConnection == ConnectionState.UNAVAILABLE && connection == ConnectionState.AVAILABLE) {
+            imageRetryGeneration++
+        }
+        previousConnection = connection
+    }
     val scope = rememberCoroutineScope()
     LaunchedEffect(wallpaperRepo) { wallpaperRepo.refresh() }
     val contributors by ContributorRepository.contributors.collectAsStateWithLifecycle()
@@ -78,10 +91,16 @@ fun SukiMainApp() {
         darkTheme = isDarkTheme,
         dynamicColor = true,
     ) {
+        CompositionLocalProvider(
+            LocalImageRetryGeneration provides imageRetryGeneration,
+            LocalConnectionState provides connection,
+        ) {
         var currentTab by rememberSaveable { mutableStateOf(SukiTab.HOME) }
         var activeScreen by remember { mutableStateOf<AppScreen>(AppScreen.MainTab(currentTab)) }
         var homeQuery by rememberSaveable { mutableStateOf("") }
         var homeCategory by rememberSaveable { mutableStateOf<String?>(null) }
+        var spotlightId by rememberSaveable { mutableStateOf<String?>(null) }
+        var spotlightPage by rememberSaveable { mutableIntStateOf(0) }
         val homeGridState = rememberLazyGridState()
         val keyboardVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
 
@@ -90,6 +109,8 @@ fun SukiMainApp() {
                 currentThemeMode = themeMode,
                 onThemeModeSelected = { prefsRepo.setThemeMode(it) },
                 onFinished = { prefsRepo.setSetupCompleted(true) },
+                preferredClockStyle = preferredClockStyle,
+                onClockStyleSelected = { prefsRepo.setPreferredClockStyle(it) },
             )
         } else {
             BackHandler(enabled = activeScreen is AppScreen.Preview || activeScreen is AppScreen.Settings || currentTab != SukiTab.HOME) {
@@ -131,19 +152,23 @@ fun SukiMainApp() {
                                 wallpaper = screen.wallpaper,
                                 wallpapers = wallpapers,
                                 onBackClick = { activeScreen = AppScreen.MainTab(currentTab) },
+                                preferredClockStyle = preferredClockStyle,
                             )
                         }
                         is AppScreen.Settings -> {
-                            SettingsScreen(
-                                currentThemeMode = themeMode,
-                                onThemeModeSelected = { prefsRepo.setThemeMode(it) },
-                                onBackClick = { activeScreen = AppScreen.MainTab(currentTab) },
+                             SettingsScreen(
+                                 currentThemeMode = themeMode,
+                                 onThemeModeSelected = { prefsRepo.setThemeMode(it) },
+                                 onBackClick = { activeScreen = AppScreen.MainTab(currentTab) },
+                                 onReplaySetup = {
+                                     activeScreen = AppScreen.MainTab(currentTab)
+                                     prefsRepo.setSetupCompleted(false)
+                                 },
                             )
                         }
                         is AppScreen.MainTab -> {
                             when (screen.tab) {
                                 SukiTab.HOME -> {
-                                    CompositionLocalProvider(LocalImageRetryGeneration provides imageRetryGeneration) {
                                         HomeScreen(
                                             wallpapers = wallpapers,
                                             onWallpaperClick = { activeScreen = AppScreen.Preview(it) },
@@ -153,13 +178,15 @@ fun SukiMainApp() {
                                             selectedCategory = homeCategory,
                                             onCategorySelected = { homeCategory = it },
                                             gridState = homeGridState,
-                                            catalogState = catalogState,
+                                             catalogState = catalogState,
+                                             spotlightId = spotlightId,
+                                             spotlightPage = spotlightPage,
+                                             onSpotlightChanged = { id, page -> spotlightId = id; spotlightPage = page },
                                             onRefresh = {
                                                 imageRetryGeneration++
                                                 scope.launch { wallpaperRepo.refresh() }
                                             },
                                         )
-                                    }
                                 }
                                 SukiTab.CONTRIBUTORS -> {
                                     ContributorsScreen(contributors = contributors)
@@ -184,6 +211,7 @@ fun SukiMainApp() {
                     )
                 }
             }
+        }
         }
     }
 }

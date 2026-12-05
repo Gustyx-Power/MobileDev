@@ -14,6 +14,35 @@ class WallpaperDiscoveryTest {
         Wallpaper("night", "City Lights", "Suki Studio", "Photography", tags = listOf("Night", "Blue")),
     )
 
+    @Test fun `spotlight handles empty single and nonpositive limits`() {
+        assertTrue(emptyList<Wallpaper>().spotlightWallpapers().isEmpty())
+        assertEquals(listOf("ocean"), listOf(catalog[0]).spotlightWallpapers().map { it.id })
+        assertTrue(catalog.spotlightWallpapers(0).isEmpty())
+    }
+
+    @Test fun `spotlight starts bundled and prioritizes unique categories deterministically`() {
+        val items = listOf(catalog[0], catalog[0].copy(id = "same-category"), catalog[1], catalog[2],
+            catalog[0].copy(id = "bundled", drawableResId = 42), catalog[1].copy(id = "extra"), catalog[0])
+        assertEquals(listOf("bundled", "dunes", "night", "ocean", "same-category"), items.spotlightWallpapers().map { it.id })
+        assertEquals(listOf("bundled", "dunes", "night", "ocean", "same-category"), items.spotlightWallpapers().map { it.id })
+    }
+
+    @Test fun `spotlight deduplicates ids and respects explicit smaller limit`() {
+        assertEquals(listOf("ocean", "dunes"), (catalog + catalog).spotlightWallpapers(2).map { it.id })
+        assertEquals(3, (catalog + catalog).spotlightWallpapers().size)
+    }
+
+    @Test fun `spotlight keeps active identity after insertion or reorder`() {
+        assertEquals(2, spotlightPage(listOf(catalog[2], catalog[0], catalog[1]), "dunes", 1))
+        assertEquals(2, spotlightPage(listOf(catalog[2].copy(id = "insert")) + catalog, "dunes", 1))
+    }
+
+    @Test fun `spotlight removal clamps to a valid neighbor`() {
+        assertEquals(1, spotlightPage(catalog.take(2), "removed", 4))
+        assertEquals(0, spotlightPage(catalog, null, -2))
+        assertEquals(0, spotlightPage(emptyList(), "removed", 4))
+    }
+
     @Test
     fun `search finds title author category and tags ignoring case and padding`() {
         val cases = mapOf(

@@ -67,6 +67,7 @@ fun PreviewScreen(
     wallpapers: List<Wallpaper>,
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
+    preferredClockStyle: LockscreenClockStyle? = null,
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
@@ -90,8 +91,7 @@ fun PreviewScreen(
     }
 
     val initialCategory = remember(wallpaper) {
-        categories.firstOrNull { it.displayName.equals(wallpaper.category, ignoreCase = true) }
-            ?: LockscreenClockStyle.KLASIK
+        initialPreviewClockStyle(preferredClockStyle, wallpaper.category)
     }
     val initialCategoryIndex = remember(initialCategory) {
         categories.indexOf(initialCategory).coerceAtLeast(0)

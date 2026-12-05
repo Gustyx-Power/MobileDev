@@ -22,9 +22,11 @@ Template ini menyediakan kerangka awal (*starter template*) dengan prinsip *true
 - **Modern Jetpack Compose UI**: Dibangun 100% menggunakan Compose deklaratif tanpa XML View konvensional.
 - **Edge-to-Edge Experience**: Memanfaatkan `enableEdgeToEdge()` untuk tampilan penuh yang menyatu mulus dengan status bar dan navigation bar sistem.
 - **Material 3 & Monet Theming**: Mendukung Dynamic Color Android 12+, tipografi semantik, serta mode Gelap, Terang, dan Otomatis Sistem.
-- **Onboarding Setup Wizard**: Layar pengenalan 3 langkah interaktif dengan animasi perpindahan mulus.
+- **Onboarding Setup Wizard**: Empat langkah Welcome → Appearance → Try your lockscreen → Ready, transisi tema, dan playground lima gaya jam dengan wallpaper bawaan. Setup dapat diulang dari Settings.
+- **Spotlight Carousel**: Maksimal lima wallpaper unik dari kategori yang beragam, otomatis maju setiap 3 detik, swipe/panah, tombol jeda, parallax ringan, indikator posisi, dan pilihan yang dipertahankan saat kembali dari preview. Timer berhenti saat disentuh, keluar dari layar, atau aplikasi berada di latar belakang.
 - **2-Column Stacking Card Gallery**: Galeri wallpaper dinamis dengan efek Scrim Gradient, chip kategori, dan kartu konten adaptif.
-- **Preferences Persistence**: Penyimpanan data lokal pengaturan tema dan status onboarding menggunakan **Jetpack DataStore Preferences**.
+- **Preferences Persistence**: Tema, status onboarding, dan gaya awal jam preview disimpan menggunakan **Jetpack DataStore Preferences**. Gaya jam ini hanya mengubah preview SukiWalls; jam layar kunci Android tetap mengikuti sistem.
+- **About & Community**: Branding SukiWalls dengan `based by LuminaWalls`, cerita Study Jam bersama GDGoC Widyatama, satu kartu besar “The people behind it” untuk [Dimas Dwi Ariyanto (@pavelc4)](https://github.com/pavelc4) sebagai **Speaker On Study Jam Mobile Apps Development GDGoC Widyatama** dan pemberi prototipe tugas LuminaWalls, serta contributor dinamis. Kartu [Gustyx-Power](https://github.com/Gustyx-Power) sebagai **Member Contributor** berada di bawahnya; kredit lokal tetap tersedia offline.
 - **Floating Navigation Bar**: Navigasi bawah melayang yang modern dengan animasi seleksi tab.
 - **Native Wallpaper Manager**: Pasang wallpaper langsung ke Layar Utama (*Home Screen*), Layar Kunci (*Lock Screen*), atau keduanya via BottomSheet.
 - **Remote API & Asynchronous Image Loading**: Integrasi REST API Cloudflare Worker dan caching gambar berkecepatan tinggi dengan Coil.
@@ -36,15 +38,21 @@ SukiWalls menggunakan API wajib dari [materi Sesi 5](https://doc-mobiledev.pages
 
 Home memakai `thumbUrl`, preview memakai `imageUrl`, dan penerapan memakai `downloadUrl`. API dan Coil berbagi OkHttp client dengan timeout koneksi/baca 15 detik serta penanganan DNS dari panitia yang hanya berlaku untuk host LumiWalls. Host gambar lain tetap memakai DNS sistem.
 
-Katalog API terakhir disimpan ke file aplikasi dan digunakan kembali saat offline. Gambar yang sudah dimuat mengikuti cache Coil; penyimpanan katalog tidak mengunduh semua gambar untuk penggunaan offline. Tombol refresh/retry di Home memperbarui katalog dan mengulang gambar yang gagal dimuat tanpa menghapus pencarian dan kategori aktif. Preview mempertahankan gambar yang diketuk maupun yang sedang dijelajahi saat gaya jam berubah.
+Katalog API terakhir disimpan ke file aplikasi dan digunakan kembali saat offline. Gambar bawaan selalu tersedia; gambar jaringan bergantung pada cache Coil yang masih tersedia. Menyimpan metadata katalog tidak mengunduh seluruh gambar, dan tersimpannya thumbnail tidak menjamin URL preview atau download sudah tersimpan.
+
+Gambar yang gagal menampilkan pesan sesuai konektivitas dan tombol retry per gambar; avatar memakai inisial lokal. Saat koneksi kembali, gambar gagal yang sedang tampil dicoba ulang sekali, sementara gambar yang berhasil tetap ditampilkan. Refresh di Home memperbarui metadata dan mengulang gambar gagal tanpa menghapus pencarian atau kategori aktif. Preview mempertahankan wallpaper pilihan saat gaya jam berubah. Penerapan tetap memuat sumber gambar asli dan hanya menyatakan berhasil setelah Android menerima wallpaper tersebut.
 
 Tes parser, pagination, pembatalan request, cache, repository, pencarian, pemilihan preview, dan penanganan hasil penerapan wallpaper dapat dijalankan dengan `./gradlew :app:testDebugUnitTest` (Windows: `.\gradlew.bat :app:testDebugUnitTest`). Rincian implementasi dan verifikasi ada di [rencana integrasi](doc/plans/2026-12-05-gdgoc-rest-api.md).
+
+Perilaku retry, pilihan Spotlight, default gaya jam, dan penggabungan contributor juga memiliki unit test. Desain terbaru ada di [desain setup, Spotlight, About, dan gambar offline](doc/design/2026-12-05-ui-motion-offline.md); hasil build dan pemeriksaan perangkat dicatat di [laporan verifikasi](doc/verification/2026-12-05-ui-motion-offline.md).
 
 ---
 
 ## Pratinjau Layar Aplikasi
 
-| Setup Wizard (Langkah 1) | Pilih Tema Monet (Langkah 2) | Setup Selesai (Langkah 3) |
+Screenshot di bawah berasal dari versi sebelumnya; alur setup terbaru memiliki playground jam pada langkah 3 dan halaman Ready pada langkah 4. Bukti tampilan terbaru tersedia dalam laporan verifikasi.
+
+| Setup Wizard (Langkah 1) | Pilih Tema Monet (Langkah 2) | Setup Selesai (Langkah 4) |
 | :---: | :---: | :---: |
 | ![Setup Welcome](doc/asset/setup-welcome.jpg) | ![Setup Theme](doc/asset/setup-theme.jpg) | ![Setup Complete](doc/asset/setup-complete.jpg) |
 

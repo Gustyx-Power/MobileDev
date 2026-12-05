@@ -14,6 +14,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.PhoneAndroid
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -22,12 +23,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gdgocwidyatama.sukiwalls.R
 import com.gdgocwidyatama.sukiwalls.data.repository.AppThemeMode
 import com.gdgocwidyatama.sukiwalls.theme.GoogleSansRounded
 import com.gdgocwidyatama.sukiwalls.ui.components.SukiScreenScaffold
+import com.gdgocwidyatama.sukiwalls.ui.components.SukiListItem
 import com.gdgocwidyatama.sukiwalls.ui.screens.settings.components.ThemeOptionItem
 
 @Composable
@@ -36,6 +39,7 @@ fun SettingsScreen(
     onThemeModeSelected: (AppThemeMode) -> Unit,
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onReplaySetup: () -> Unit = {},
 ) {
     SukiScreenScaffold(
         title = stringResource(R.string.settings_title),
@@ -104,6 +108,15 @@ fun SettingsScreen(
                         shape = RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp, topStart = 6.dp, topEnd = 6.dp),
                     )
                 }
+            }
+            item(key = "replay_setup") {
+                SukiListItem(
+                    title = stringResource(R.string.settings_replay_setup),
+                    subtitle = stringResource(R.string.settings_replay_setup_desc),
+                    leadingContent = { Icon(Icons.Rounded.AutoAwesome, null) },
+                    onClick = onReplaySetup,
+                    modifier = Modifier.testTag("settings_replay_setup"),
+                )
             }
         }
     }

@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -51,6 +52,7 @@ fun ContributorItem(
                     NetworkImage(
                         url = contributor.avatarUrl,
                         contentDescription = contributor.name,
+                        errorFallback = { ContributorInitial(contributor.avatarLetter) },
                     )
                 }
             } else {
@@ -73,4 +75,15 @@ fun ContributorItem(
             }
         },
     )
+}
+
+@Composable
+internal fun ContributorInitial(letter: String) {
+    Box(
+        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.primaryContainer),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(letter, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onPrimaryContainer)
+    }
 }

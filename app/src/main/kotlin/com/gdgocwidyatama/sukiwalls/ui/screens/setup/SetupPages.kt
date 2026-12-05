@@ -22,32 +22,32 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.gdgocwidyatama.sukiwalls.R
 import com.gdgocwidyatama.sukiwalls.data.repository.AppThemeMode
+import com.gdgocwidyatama.sukiwalls.data.model.LockscreenClockStyle
+import com.gdgocwidyatama.sukiwalls.ui.components.expressive.EntranceMotion
 import com.gdgocwidyatama.sukiwalls.ui.components.expressive.WallpaperCollage
 import com.gdgocwidyatama.sukiwalls.ui.screens.setup.components.SetupHeader
 import com.gdgocwidyatama.sukiwalls.ui.screens.setup.components.ThemeModePicker
 import com.gdgocwidyatama.sukiwalls.ui.screens.setup.components.ThemePreview
+import com.gdgocwidyatama.sukiwalls.ui.screens.setup.components.LockscreenPlayground
 
 @Composable
-internal fun SetupPageHeader(page: Int) {
-    val (eyebrow, title, subtitle) = when (page) {
-        0 -> Triple(R.string.setup_welcome_eyebrow, R.string.setup_welcome_title, R.string.setup_welcome_subtitle)
-        1 -> Triple(R.string.setup_theme_eyebrow, R.string.setup_theme_title, R.string.setup_theme_subtitle)
-        else -> Triple(R.string.setup_done_eyebrow, R.string.setup_done_title, R.string.setup_done_subtitle)
-    }
-    SetupHeader(stringResource(eyebrow), stringResource(title), stringResource(subtitle))
+internal fun SetupPageHeader(page: SetupStep) {
+    SetupHeader(stringResource(page.eyebrow), stringResource(page.title), stringResource(page.subtitle))
 }
 
 @Composable
 internal fun SetupPageArtwork(
-    page: Int,
+    page: SetupStep,
     artworkIndex: Int,
     onRemix: () -> Unit,
     currentThemeMode: AppThemeMode,
     onThemeModeSelected: (AppThemeMode) -> Unit,
+    clockStyle: LockscreenClockStyle,
+    onClockStyleSelected: (LockscreenClockStyle) -> Unit,
 ) {
     when (page) {
-        1 -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            ThemePreview()
+        SetupStep.APPEARANCE -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            ThemePreview(currentThemeMode)
             Text(
                 stringResource(R.string.setup_preview_caption),
                 style = MaterialTheme.typography.bodySmall,
@@ -56,9 +56,10 @@ internal fun SetupPageArtwork(
             )
             ThemeModePicker(currentThemeMode, onThemeModeSelected)
         }
-        else -> Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        SetupStep.LOCKSCREEN -> LockscreenPlayground(clockStyle, onClockStyleSelected)
+        else -> EntranceMotion { Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
             WallpaperCollage(artworkIndex, onRemix, Modifier.fillMaxWidth().height(280.dp))
-            if (page == 2) {
+            if (page == SetupStep.READY) {
                 Surface(
                     color = MaterialTheme.colorScheme.tertiaryContainer,
                     contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
@@ -81,6 +82,6 @@ internal fun SetupPageArtwork(
                     }
                 }
             }
-        }
+        } }
     }
 }

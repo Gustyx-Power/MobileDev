@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.gdgocwidyatama.sukiwalls.data.model.LockscreenClockStyle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -22,12 +23,24 @@ enum class AppThemeMode {
     DARK,
 }
 
+fun parsePreferredClockStyle(raw: String?): LockscreenClockStyle? =
+    LockscreenClockStyle.entries.firstOrNull { it.name == raw }
+
 class UserPreferencesRepository private constructor(private val context: Context) {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private val KEY_SETUP_COMPLETED = booleanPreferencesKey("is_setup_completed")
     private val KEY_THEME_MODE = stringPreferencesKey("theme_mode")
+    private val KEY_CLOCK_STYLE = stringPreferencesKey("preferred_clock_style")
+
+    val preferredClockStyle: StateFlow<LockscreenClockStyle?> = context.dataStore.data
+        .map { prefs -> parsePreferredClockStyle(prefs[KEY_CLOCK_STYLE]) }
+        .stateIn(scope, SharingStarted.Eagerly, null)
+
+    fun setPreferredClockStyle(style: LockscreenClockStyle) {
+        scope.launch { context.dataStore.edit { it[KEY_CLOCK_STYLE] = style.name } }
+    }
 
     val isSetupCompleted: StateFlow<Boolean> = context.dataStore.data
         .map { prefs -> prefs[KEY_SETUP_COMPLETED] ?: false }

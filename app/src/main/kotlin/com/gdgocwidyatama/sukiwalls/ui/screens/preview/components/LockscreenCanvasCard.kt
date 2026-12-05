@@ -29,6 +29,7 @@ import com.gdgocwidyatama.sukiwalls.data.model.LockscreenConfig
 import com.gdgocwidyatama.sukiwalls.data.model.Wallpaper
 import com.gdgocwidyatama.sukiwalls.theme.GoogleSansRounded
 import com.gdgocwidyatama.sukiwalls.ui.components.NetworkImage
+import com.gdgocwidyatama.sukiwalls.ui.components.ImageFailurePresentation
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
@@ -81,6 +82,7 @@ fun LockscreenCanvasCard(
             drawableResId = wallpaper.drawableResId,
             contentDescription = wallpaper.title,
             modifier = Modifier.fillMaxSize(),
+            failurePresentation = ImageFailurePresentation.EXPANDED,
         )
 
         // Depth & Atmosphere Gradient

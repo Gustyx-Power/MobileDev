@@ -35,20 +35,18 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.unit.dp
 import com.gdgocwidyatama.sukiwalls.R
+import com.gdgocwidyatama.sukiwalls.ui.screens.setup.SetupStep
 
 @Composable
 fun SetupBottomBar(
-    currentPage: Int,
-    pageCount: Int,
+    step: SetupStep,
     onBack: () -> Unit,
     onNext: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
-    val actionLabel = when (currentPage) {
-        0 -> R.string.setup_first_action
-        pageCount - 1 -> R.string.setup_done_action
-        else -> R.string.setup_theme_action
-    }
+    val currentPage = step.ordinal
+    val pageCount = SetupStep.entries.size
     Surface(color = MaterialTheme.colorScheme.background, modifier = modifier) {
         Column(
             modifier = Modifier.fillMaxWidth().navigationBarsPadding()
@@ -80,6 +78,7 @@ fun SetupBottomBar(
                 if (currentPage > 0) {
                     FilledTonalIconButton(
                         onClick = onBack,
+                        enabled = enabled,
                         modifier = Modifier.size(56.dp).testTag("setup_back"),
                     ) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.action_back))
@@ -87,11 +86,12 @@ fun SetupBottomBar(
                 }
                 Button(
                     onClick = onNext,
+                    enabled = enabled,
                     shapes = ButtonDefaults.shapes(),
                     modifier = Modifier.weight(1f).heightIn(min = 56.dp).testTag("setup_next"),
                     contentPadding = ButtonDefaults.MediumContentPadding,
                 ) {
-                    Text(stringResource(actionLabel), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(step.action), style = MaterialTheme.typography.titleMedium)
                     Icon(
                         Icons.AutoMirrored.Rounded.ArrowForward,
                         contentDescription = null,

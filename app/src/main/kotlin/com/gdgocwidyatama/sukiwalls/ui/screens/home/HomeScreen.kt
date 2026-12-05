@@ -16,6 +16,8 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
@@ -28,7 +30,7 @@ import com.gdgocwidyatama.sukiwalls.data.repository.WallpaperCatalogState
 import com.gdgocwidyatama.sukiwalls.ui.screens.home.components.CatalogStatusCard
 import com.gdgocwidyatama.sukiwalls.ui.screens.home.components.CollectionHeader
 import com.gdgocwidyatama.sukiwalls.ui.screens.home.components.EmptyCollection
-import com.gdgocwidyatama.sukiwalls.ui.screens.home.components.FeaturedWallpaper
+import com.gdgocwidyatama.sukiwalls.ui.screens.home.components.SpotlightCarousel
 import com.gdgocwidyatama.sukiwalls.ui.screens.home.components.HomeHeader
 import com.gdgocwidyatama.sukiwalls.ui.screens.home.components.WallpaperCard
 import com.gdgocwidyatama.sukiwalls.ui.screens.home.components.WallpaperCategoryRow
@@ -47,11 +49,17 @@ fun HomeScreen(
     catalogState: WallpaperCatalogState,
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
+    spotlightId: String? = null,
+    spotlightPage: Int = 0,
+    onSpotlightChanged: (String, Int) -> Unit = { _, _ -> },
 ) {
     val categories = remember(wallpapers) { wallpapers.wallpaperCategories() }
     val activeCategory = selectedCategory?.takeIf { it in categories }
     val visibleWallpapers = remember(wallpapers, query, activeCategory) { wallpapers.discoverWallpapers(query, activeCategory) }
-    val featured = remember(visibleWallpapers) { visibleWallpapers.featuredWallpaper() }
+    val spotlight = remember(wallpapers) { wallpapers.spotlightWallpapers() }
+    val isSpotlightVisible by remember(gridState) {
+        derivedStateOf { gridState.layoutInfo.visibleItemsInfo.any { it.key == "featured" } }
+    }
     val focusManager = LocalFocusManager.current
 
     Scaffold(modifier = modifier, containerColor = MaterialTheme.colorScheme.background) { padding ->
@@ -66,9 +74,10 @@ fun HomeScreen(
             item(key = "header", span = { GridItemSpan(maxLineSpan) }, contentType = "header") {
                 HomeHeader(onSettingsClick)
             }
-            if (query.isBlank() && activeCategory == null && featured != null) {
+            if (query.isBlank() && activeCategory == null && spotlight.isNotEmpty()) {
                 item(key = "featured", span = { GridItemSpan(maxLineSpan) }, contentType = "featured") {
-                    FeaturedWallpaper(featured, onClick = { onWallpaperClick(featured) })
+                    SpotlightCarousel(spotlight, spotlightId, spotlightPage, onSpotlightChanged, onWallpaperClick,
+                        isVisible = isSpotlightVisible && !gridState.isScrollInProgress)
                 }
             }
             item(key = "search", span = { GridItemSpan(maxLineSpan) }, contentType = "search") {

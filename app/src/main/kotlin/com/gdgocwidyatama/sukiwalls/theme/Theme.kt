@@ -77,7 +77,7 @@ fun SukiTheme(
     }
 
     MaterialExpressiveTheme(
-        colorScheme = colorScheme,
+        colorScheme = animatedColorScheme(colorScheme),
         motionScheme = MotionScheme.expressive(),
         shapes = SukiShapes,
         typography = SukiTypography,

@@ -17,6 +17,11 @@
     <string name="home_heading">Find your\nnext mood.</string>
     <string name="home_description">Good walls. Better moods. Entirely you.</string>
     <string name="home_spotlight">IN THE SPOTLIGHT</string>
+    <string name="home_spotlight_position">Spotlight %1$d of %2$d</string>
+    <string name="home_spotlight_previous">Previous spotlight</string>
+    <string name="home_spotlight_next">Next spotlight</string>
+    <string name="home_spotlight_pause">Pause automatic spotlight</string>
+    <string name="home_spotlight_play">Resume automatic spotlight</string>
     <string name="home_preview_play">Preview &amp; play</string>
     <string name="home_open_wallpaper">Preview %1$s</string>
     <string name="home_search_hint">Search a color, a mood, a creator…</string>
@@ -38,14 +43,18 @@
     <string name="catalog_loading_body">Checking the latest GDGoC collection. Keep exploring while we look.</string>
     <string name="catalog_ready_title">Your collection, together</string>
     <string name="catalog_cached_title">Your saved collection</string>
-    <string name="catalog_cached_body">Showing your saved GDGoC collection alongside Suki favorites.</string>
+    <string name="catalog_cached_body">Your saved catalog and Suki favorites. Images you haven’t loaded yet need a connection.</string>
     <string name="catalog_error_title">Your collection is still here</string>
-    <string name="catalog_error_cached">Couldn’t update the collection. Showing the last saved catalog. Try again when you’re connected.</string>
+    <string name="catalog_error_cached">Showing your saved catalog. Images you haven’t loaded yet need a connection. Try again when you’re connected.</string>
     <string name="catalog_error_fallback">Couldn’t load new GDGoC walls. Explore Suki favorites or try again in a moment.</string>
     <string name="catalog_storage_error">New walls are here, but couldn’t be saved for offline use. Try refreshing.</string>
     <string name="catalog_empty_remote">Your Suki favorites are ready. Refresh to check for new GDGoC walls.</string>
     <string name="catalog_refresh">Refresh collection</string>
     <string name="catalog_retry">Retry loading collection</string>
+    <string name="image_unavailable_offline">Gambar belum tersedia offline</string>
+    <string name="image_load_failed">Gambar belum bisa dimuat</string>
+    <string name="image_unavailable">Gambar tidak tersedia</string>
+    <string name="image_retry">Coba lagi</string>
     <plurals name="catalog_remote_count">
         <item quantity="one">%d GDGoC wallpaper, alongside your Suki favorites.</item>
         <item quantity="other">%d GDGoC wallpapers, alongside your Suki favorites.</item>
@@ -82,6 +91,8 @@
 
     <!-- 5. Settings Screen -->
     <string name="settings_title">Settings</string>
+    <string name="settings_replay_setup">Try setup again</string>
+    <string name="settings_replay_setup_desc">Explore appearance and choose your preview clock style.</string>
     <string name="settings_subtitle">App preferences &amp; personalization</string>
     <string name="settings_section_appearance">APPEARANCE</string>
     <string name="settings_theme_system">Follow System</string>
@@ -106,6 +117,11 @@
     <string name="setup_done_subtitle">Explore a wall, play with the preview, and give your everyday screen a fresh start.</string>
     <string name="setup_welcome_eyebrow">HELLO, NEW POSSIBILITIES</string>
     <string name="setup_theme_eyebrow">A SPACE THAT FEELS LIKE YOU</string>
+    <string name="setup_clock_eyebrow">TRY A LITTLE PERSONALITY</string>
+    <string name="setup_clock_title">Your clock.\nYour character.</string>
+    <string name="setup_clock_subtitle">Try five looks on a little lockscreen. Choose your starting style.</string>
+    <string name="setup_clock_preview_label">SukiWalls preview</string>
+    <string name="setup_clock_explanation">Saved as your starting style in SukiWalls previews. Applying a wallpaper changes the image; your Android clock stays under system settings.</string>
     <string name="setup_done_eyebrow">YOUR NEXT MOOD STARTS HERE</string>
     <string name="setup_first_action">Make it mine</string>
     <string name="setup_theme_action">Looking good</string>
@@ -123,6 +139,14 @@
     <!-- 7. About & Contributors Screen -->
     <string name="about_title">About</string>
     <string name="about_subtitle">SukiWalls &amp; GDGoC Study Jam showcase</string>
+    <string name="about_hero_title">Made with curiosity.\nBuilt together.</string>
+    <string name="about_hero_body">A little personality for your screen, shaped by a community that loves to create.</string>
+    <string name="about_based_by">based by LuminaWalls</string>
+    <string name="about_story_title">From Study Jam\nto your everyday.</string>
+    <string name="about_story_body">A GDGoC Widyatama capstone: learning Android, sharing ideas, and turning them into something you can make your own.</string>
+    <string name="about_member_eyebrow">MEMBER CONTRIBUTOR</string>
+    <string name="about_open_profile">Open %1$s on GitHub</string>
+    <string name="about_project_link">Explore the project on GitHub</string>
     <string name="about_hero_desc">Handcrafted wallpapers for your device &amp; GDGoC Study Jam Capstone.</string>
     <string name="about_team_title">GDGoC Team</string>
     <string name="about_team_subtitle">Tech division instructor &amp; core team organizers</string>
@@ -130,11 +154,14 @@
     <string name="about_instructor_subtitle">Tech Division Instructor</string>
     <string name="about_badge_instructor">Instructor</string>
     <string name="about_core_team_title">GDGoC Widyatama</string>
+    <string name="about_core_team_credit">Core Team · %1$s</string>
+    <string name="about_speaker_handle">\@pavelc4</string>
+    <string name="about_prototype_eyebrow">SPEAKER &amp; PROTOTYPE</string>
     <string name="about_core_team_subtitle">Best Team</string>
     <string name="about_badge_core_team">Core Team</string>
     <string name="about_tech_team_title">GDGoC Tech Team</string>
     <string name="about_tech_team_subtitle">Best Division</string>
-    <string name="about_contributors_title">Contributors</string>
+    <string name="about_contributors_title">The people behind it</string>
     <string name="about_contributors_subtitle">Project contributors fetched from GitHub</string>
     <string name="about_badge_contributor">Contributor</string>
 </resources>
