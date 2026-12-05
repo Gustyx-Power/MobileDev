@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -46,9 +47,10 @@ fun LockscreenClockWidget(
     }
 
     val resolvedColor = clockColor.color ?: MaterialTheme.colorScheme.primary
+    val locale = LocalConfiguration.current.locales[0]
 
-    val hourFormat = remember { SimpleDateFormat("HH", Locale.getDefault()) }
-    val minuteFormat = remember { SimpleDateFormat("mm", Locale.getDefault()) }
+    val hourFormat = remember(locale) { SimpleDateFormat("HH", locale) }
+    val minuteFormat = remember(locale) { SimpleDateFormat("mm", locale) }
     val dateFormat = remember { SimpleDateFormat("MMM dd, EEE", Locale.US) }
 
     val hours = hourFormat.format(currentTime)
@@ -165,7 +167,7 @@ fun LockscreenClockWidget(
                     letterSpacing = 2.sp,
                 )
                 Text(
-                    text = dateText.uppercase(Locale.getDefault()),
+                    text = dateText.uppercase(locale),
                     style = MaterialTheme.typography.labelSmall,
                     fontFamily = GoogleSansRounded,
                     fontWeight = FontWeight.SemiBold,

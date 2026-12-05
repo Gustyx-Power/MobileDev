@@ -5,7 +5,11 @@ plugins {
 
 android {
     namespace = "com.gdgocwidyatama.sukiwalls"
-    compileSdk = 36
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "com.gdgocwidyatama.sukiwalls"
@@ -36,10 +40,6 @@ android {
     buildFeatures {
         compose = true
     }
-}
-
-tasks.matching { it.name.contains("AarMetadata") }.configureEach {
-    enabled = false
 }
 
 kotlin {

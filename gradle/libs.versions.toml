@@ -1,9 +1,9 @@
 [versions]
-androidGradlePlugin = "9.0.1"
+androidGradlePlugin = "9.5.3"
 androidxCore = "1.18.0"
 androidxLifecycle = "2.10.0"
 androidxActivity = "1.13.0"
-androidxComposeBom = "2026.03.01"
+androidxComposeBom = "2026.12.00"
 kotlin = "2.3.20"
 coreSplashscreen = "1.2.0"
 androidxDatastore = "1.2.1"
