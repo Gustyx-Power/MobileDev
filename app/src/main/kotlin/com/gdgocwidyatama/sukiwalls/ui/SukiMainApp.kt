@@ -39,7 +39,7 @@ import com.gdgocwidyatama.sukiwalls.ui.screens.contributors.ContributorsScreen
 import com.gdgocwidyatama.sukiwalls.ui.screens.home.HomeScreen
 import com.gdgocwidyatama.sukiwalls.ui.screens.preview.PreviewScreen
 import com.gdgocwidyatama.sukiwalls.ui.screens.settings.SettingsScreen
-import com.gdgocwidyatama.sukiwalls.ui.setup.SetupScreen
+import com.gdgocwidyatama.sukiwalls.ui.screens.setup.SetupScreen
 
 @Composable
 fun SukiMainApp() {
