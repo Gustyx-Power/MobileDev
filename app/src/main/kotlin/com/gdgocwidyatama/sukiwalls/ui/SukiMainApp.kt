@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,7 +55,10 @@ fun SukiMainApp() {
     val isSetupCompleted by prefsRepo.isSetupCompleted.collectAsStateWithLifecycle()
     val themeMode by prefsRepo.themeMode.collectAsStateWithLifecycle()
 
-    val wallpapers by WallpaperRepository.wallpapers.collectAsStateWithLifecycle()
+    val wallpaperRepo = remember { WallpaperRepository.getInstance(context) }
+    val catalogState by wallpaperRepo.state.collectAsStateWithLifecycle()
+    val wallpapers = catalogState.wallpapers
+    LaunchedEffect(wallpaperRepo) { wallpaperRepo.refresh() }
     val contributors by ContributorRepository.contributors.collectAsStateWithLifecycle()
 
     val isDarkTheme = when (themeMode) {
@@ -118,6 +122,7 @@ fun SukiMainApp() {
                         is AppScreen.Preview -> {
                             PreviewScreen(
                                 wallpaper = screen.wallpaper,
+                                wallpapers = wallpapers,
                                 onBackClick = { activeScreen = AppScreen.MainTab(currentTab) },
                             )
                         }

@@ -41,12 +41,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gdgocwidyatama.sukiwalls.R
 import com.gdgocwidyatama.sukiwalls.data.model.LockscreenClockStyle
 import com.gdgocwidyatama.sukiwalls.data.model.LockscreenConfig
 import com.gdgocwidyatama.sukiwalls.data.model.Wallpaper
-import com.gdgocwidyatama.sukiwalls.data.repository.WallpaperRepository
 import com.gdgocwidyatama.sukiwalls.theme.GoogleSansRounded
 import com.gdgocwidyatama.sukiwalls.ui.components.ImageCacheManager
 import com.gdgocwidyatama.sukiwalls.ui.screens.preview.components.ApplyWallpaperBottomSheet
@@ -64,6 +62,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 fun PreviewScreen(
     wallpaper: Wallpaper,
+    wallpapers: List<Wallpaper>,
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -71,7 +70,7 @@ fun PreviewScreen(
     val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
 
-    val allWallpapers by WallpaperRepository.wallpapers.collectAsStateWithLifecycle()
+    val allWallpapers = wallpapers
 
     val categories = remember {
         listOf(
