@@ -13,7 +13,27 @@
     <string name="cd_selected">Selected</string>
 
     <!-- 2. Home Screen -->
-    <string name="home_subtitle">Curated expressive wallpapers for your device</string>
+    <string name="home_eyebrow">A LITTLE PERSONALITY, EVERY DAY</string>
+    <string name="home_heading">Find your\nnext mood.</string>
+    <string name="home_description">Good walls. Better moods. Entirely you.</string>
+    <string name="home_spotlight">IN THE SPOTLIGHT</string>
+    <string name="home_preview_play">Preview &amp; play</string>
+    <string name="home_open_wallpaper">Preview %1$s</string>
+    <string name="home_search_hint">Search a color, a mood, a creator…</string>
+    <string name="home_search_label">Search wallpapers</string>
+    <string name="home_clear_search">Clear search</string>
+    <string name="home_category_all">All walls</string>
+    <string name="home_collection">The collection</string>
+    <string name="home_surprise">Surprise me</string>
+    <string name="home_no_results_title">A different kind of mood?</string>
+    <string name="home_no_results_body">No wallpapers match this mix. Try another search or explore all walls.</string>
+    <string name="home_reset_filters">Explore all walls</string>
+    <string name="home_empty_title">A little room for inspiration</string>
+    <string name="home_empty_body">Your wallpapers will appear here when the collection is available.</string>
+    <plurals name="home_wallpaper_count">
+        <item quantity="one">%d wallpaper to make your own</item>
+        <item quantity="other">%d wallpapers to make your own</item>
+    </plurals>
 
     <!-- 3. Preview & Apply Bottom Sheet -->
     <string name="preview_crafted_by">Crafted by %1$s</string>

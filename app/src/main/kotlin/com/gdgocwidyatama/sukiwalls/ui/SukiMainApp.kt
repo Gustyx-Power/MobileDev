@@ -16,16 +16,21 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gdgocwidyatama.sukiwalls.data.repository.AppThemeMode
 import com.gdgocwidyatama.sukiwalls.data.repository.ContributorRepository
@@ -62,8 +67,12 @@ fun SukiMainApp() {
         darkTheme = isDarkTheme,
         dynamicColor = true,
     ) {
-        var activeScreen by remember { mutableStateOf<AppScreen>(AppScreen.MainTab(SukiTab.HOME)) }
-        var currentTab by remember { mutableStateOf(SukiTab.HOME) }
+        var currentTab by rememberSaveable { mutableStateOf(SukiTab.HOME) }
+        var activeScreen by remember { mutableStateOf<AppScreen>(AppScreen.MainTab(currentTab)) }
+        var homeQuery by rememberSaveable { mutableStateOf("") }
+        var homeCategory by rememberSaveable { mutableStateOf<String?>(null) }
+        val homeGridState = rememberLazyGridState()
+        val keyboardVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
 
         if (!isSetupCompleted) {
             SetupScreen(
@@ -126,6 +135,11 @@ fun SukiMainApp() {
                                         wallpapers = wallpapers,
                                         onWallpaperClick = { activeScreen = AppScreen.Preview(it) },
                                         onSettingsClick = { activeScreen = AppScreen.Settings },
+                                        query = homeQuery,
+                                        onQueryChanged = { homeQuery = it },
+                                        selectedCategory = homeCategory,
+                                        onCategorySelected = { homeCategory = it },
+                                        gridState = homeGridState,
                                     )
                                 }
                                 SukiTab.CONTRIBUTORS -> {
@@ -137,7 +151,7 @@ fun SukiMainApp() {
                 }
 
                 AnimatedVisibility(
-                    visible = activeScreen is AppScreen.MainTab,
+                    visible = activeScreen is AppScreen.MainTab && !keyboardVisible,
                     enter = slideInVertically { it } + fadeIn(),
                     exit = slideOutVertically { it } + fadeOut(),
                     modifier = Modifier.align(Alignment.BottomCenter),

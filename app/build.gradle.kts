@@ -66,5 +66,7 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.okhttp)
 
+    testImplementation(libs.junit)
+
     implementation("top.yukonga.miuix.kmp:miuix-ui:0.9.4")
 }
