@@ -30,6 +30,16 @@ Template ini menyediakan kerangka awal (*starter template*) dengan prinsip *true
 - **Remote API & Asynchronous Image Loading**: Integrasi REST API Cloudflare Worker dan caching gambar berkecepatan tinggi dengan Coil.
 - **Production-Ready R8 Build**: Konfigurasi optimasi kompilasi APK rilis dengan ProGuard/R8 code shrinking dan resource shrinking.
 
+### REST API panitia — Sesi 5
+
+SukiWalls menggunakan API wajib dari [materi Sesi 5](https://doc-mobiledev.pages.dev/sesi-5/): `GET https://lumiwalls.pavelc4.workers.dev/wallpapers`. Respons dibaca dari objek `items`, dengan dukungan `nextCursor` jika katalog dipaginasi. Wallpaper panitia tampil lebih dulu, lalu seluruh 32 entri koleksi awal; ID yang sama hanya muncul sekali. Pencarian dan chip kategori bekerja pada katalog gabungan.
+
+Home memakai `thumbUrl`, preview memakai `imageUrl`, dan penerapan memakai `downloadUrl`. API dan Coil berbagi OkHttp client dengan timeout koneksi/baca 15 detik serta penanganan DNS dari panitia yang hanya berlaku untuk host LumiWalls. Host gambar lain tetap memakai DNS sistem.
+
+Katalog API terakhir disimpan ke file aplikasi dan digunakan kembali saat offline. Gambar yang sudah dimuat mengikuti cache Coil; penyimpanan katalog tidak mengunduh semua gambar untuk penggunaan offline. Tombol refresh/retry di Home memperbarui katalog dan mengulang gambar yang gagal dimuat tanpa menghapus pencarian dan kategori aktif. Preview mempertahankan gambar yang diketuk maupun yang sedang dijelajahi saat gaya jam berubah.
+
+Tes parser, pagination, pembatalan request, cache, repository, pencarian, pemilihan preview, dan penanganan hasil penerapan wallpaper dapat dijalankan dengan `./gradlew :app:testDebugUnitTest` (Windows: `.\gradlew.bat :app:testDebugUnitTest`). Rincian implementasi dan verifikasi ada di [rencana integrasi](doc/plans/2026-12-05-gdgoc-rest-api.md).
+
 ---
 
 ## Pratinjau Layar Aplikasi
