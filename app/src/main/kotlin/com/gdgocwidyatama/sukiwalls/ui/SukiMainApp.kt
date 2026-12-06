@@ -47,6 +47,7 @@ import com.gdgocwidyatama.sukiwalls.ui.components.FloatingNavBar
 import com.gdgocwidyatama.sukiwalls.ui.components.LocalImageRetryGeneration
 import com.gdgocwidyatama.sukiwalls.ui.components.LocalConnectionState
 import com.gdgocwidyatama.sukiwalls.ui.navigation.AppScreen
+import com.gdgocwidyatama.sukiwalls.ui.navigation.AppScreenSaver
 import com.gdgocwidyatama.sukiwalls.ui.navigation.SukiTab
 import com.gdgocwidyatama.sukiwalls.ui.screens.contributors.ContributorsScreen
 import com.gdgocwidyatama.sukiwalls.ui.screens.home.HomeScreen
@@ -96,7 +97,7 @@ fun SukiMainApp() {
             LocalConnectionState provides connection,
         ) {
         var currentTab by rememberSaveable { mutableStateOf(SukiTab.HOME) }
-        var activeScreen by remember { mutableStateOf<AppScreen>(AppScreen.MainTab(currentTab)) }
+        var activeScreen by rememberSaveable(stateSaver = AppScreenSaver) { mutableStateOf<AppScreen>(AppScreen.MainTab(currentTab)) }
         var homeQuery by rememberSaveable { mutableStateOf("") }
         var homeCategory by rememberSaveable { mutableStateOf<String?>(null) }
         var spotlightId by rememberSaveable { mutableStateOf<String?>(null) }
