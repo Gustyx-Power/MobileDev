@@ -30,7 +30,7 @@ Proyek ini dikembangkan sebagai capstone **GDGoC Widyatama Study Jam Mobile Apps
 - **Simpan ke Galeri**: Simpan gambar sumber ke `Pictures/SukiWalls/` dengan format/resolusi asli, indikator proses pada Simpan, dan toast sementara dengan retry atau aksi Buka. Toast tidak menggeser preview. Jam, warna, ikon, dan bayangan simulasi tidak masuk gambar yang disimpan atau diterapkan.
 - **About & Community**: Halaman About memuat identitas SukiWalls, kredit `based by LuminaWalls`, cerita Study Jam GDGoC Widyatama, dan bagian “The people behind it”. Kredit pengajar dan Member Contributor tetap tersedia offline, dilengkapi contributor dari GitHub.
 - **Floating Navigation Bar**: Navigasi bawah melayang yang modern dengan animasi seleksi tab.
-- **Native Wallpaper Manager**: Ketuk preview Layar Utama (*Home Screen*), Layar Kunci (*Lock Screen*), atau keduanya pada halaman pilihan layar, lalu konfirmasi dengan **Pasang wallpaper**. Halaman menampilkan proses, keberhasilan, dan retry saat gagal; memilih target saja belum memasang gambar.
+- **Native Wallpaper Manager**: Ketuk preview Layar Utama (*Home Screen*), Layar Kunci (*Lock Screen*), atau keduanya pada halaman pilihan layar, lalu konfirmasi dengan **Pasang wallpaper**. Popup **9:16** menampilkan wallpaper blur, animasi loading, dan status persiapan/pemasangan. Setelah berhasil, aplikasi otomatis kembali ke **Home**; jika gagal, tersedia **Coba lagi**. Memilih target saja belum memasang gambar.
 - **Remote API & Asynchronous Image Loading**: Integrasi REST API Cloudflare Worker dan caching gambar berkecepatan tinggi dengan Coil.
 - **Build Rilis dengan R8**: Optimasi APK rilis melalui code shrinking dan resource shrinking.
 
@@ -84,6 +84,12 @@ Ketuk kartu **Kunci**, **Beranda**, atau keduanya, lalu tekan **Pasang wallpaper
 
 <p align="center">
   <img src="doc/assets/screen-apply-walls.jpg" alt="Halaman pemilihan layar Kunci dan Beranda dengan kartu yang bisa diketuk" width="260">
+</p>
+
+Setelah menekan **Pasang wallpaper**, popup **9:16** menampilkan gambar dengan efek blur, animasi loading, dan teks sesuai tahap persiapan atau pemasangan. Setelah berhasil, blur menghilang dan aplikasi otomatis kembali ke **Home**. Jika gagal, pilih **Coba lagi** atau kembali ke pemilihan layar.
+
+<p align="center">
+  <img src="doc/assets/screen-load-after-apply-walls.jpg" alt="Popup proses pemasangan wallpaper 9:16 dengan efek blur, indikator loading, dan status memasang ke layar kunci dan beranda" width="260">
 </p>
 
 ### About & The People Behind It
