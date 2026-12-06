@@ -154,6 +154,10 @@ fun SukiMainApp() {
                                 wallpapers = wallpapers,
                                 onBackClick = { activeScreen = AppScreen.MainTab(currentTab) },
                                 preferredClockStyle = preferredClockStyle,
+                                onWallpaperApplied = {
+                                    currentTab = SukiTab.HOME
+                                    activeScreen = AppScreen.MainTab(SukiTab.HOME)
+                                },
                             )
                         }
                         is AppScreen.Settings -> {

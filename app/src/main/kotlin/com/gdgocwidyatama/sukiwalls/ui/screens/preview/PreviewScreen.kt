@@ -57,6 +57,7 @@ fun PreviewScreen(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
     preferredClockStyle: LockscreenClockStyle? = null,
+    onWallpaperApplied: () -> Unit = onBackClick,
 ) {
     val context = LocalContext.current
     val appContext = context.applicationContext
@@ -203,6 +204,9 @@ fun PreviewScreen(
             status = application.status,
             onSelectTarget = application::selectTarget,
             onDismissRequest = application::dismiss,
+            stage = application.stage,
+            onFeedbackDismissRequest = application::returnToSelection,
+            onSuccess = { if (application.consumeSuccess()) onWallpaperApplied() },
             onConfirm = {
                 scope.launch {
                     application.confirm { image, target ->
@@ -220,6 +224,7 @@ fun PreviewScreen(
                                 setImage = { bitmap, flag ->
                                     WallpaperManager.getInstance(appContext).setBitmap(bitmap, null, true, flag)
                                 },
+                                onImageReady = { withContext(Dispatchers.Main.immediate) { application.markInstalling() } },
                             )
                         }
                     }

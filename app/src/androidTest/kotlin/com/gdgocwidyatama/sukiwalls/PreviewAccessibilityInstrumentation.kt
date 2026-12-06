@@ -23,6 +23,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -46,6 +47,9 @@ import com.gdgocwidyatama.sukiwalls.ui.components.LocalConnectionState
 import com.gdgocwidyatama.sukiwalls.ui.screens.preview.components.PreviewCustomizationPanel
 import com.gdgocwidyatama.sukiwalls.ui.screens.preview.components.ApplyWallpaperScreen
 import com.gdgocwidyatama.sukiwalls.ui.screens.preview.WallpaperApplyController
+import com.gdgocwidyatama.sukiwalls.ui.screens.preview.WallpaperApplyStage
+import com.gdgocwidyatama.sukiwalls.ui.screens.preview.WallpaperApplyStatus
+import com.gdgocwidyatama.sukiwalls.ui.screens.preview.components.WallpaperApplyFeedbackDialog
 import com.gdgocwidyatama.sukiwalls.ui.screens.preview.WallpaperTarget
 import com.gdgocwidyatama.sukiwalls.ui.screens.preview.components.PreviewMode
 import com.gdgocwidyatama.sukiwalls.ui.screens.preview.components.PreviewStudioContent
@@ -57,11 +61,13 @@ import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
+import java.util.concurrent.atomic.AtomicInteger
 import android.net.Uri
 import android.provider.MediaStore
 import java.security.MessageDigest
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CompletableDeferred
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Response
@@ -75,11 +81,13 @@ import okhttp3.MediaType.Companion.toMediaType
 class PreviewAccessibilityInstrumentation : Instrumentation() {
     private lateinit var activity: MainActivity
     private var layoutOnly = false
+    private var applyPopupOnly = false
     private var renderGeneration = 0
 
     override fun onCreate(arguments: Bundle?) {
         super.onCreate(arguments)
         layoutOnly = arguments?.getString("layoutOnly") == "true"
+        applyPopupOnly = arguments?.getString("applyPopupOnly") == "true"
         start()
     }
 
@@ -109,7 +117,12 @@ class PreviewAccessibilityInstrumentation : Instrumentation() {
             "permanent permission denial exposes an actionable settings recovery" to ::permissionRecovery,
             "compact customization stays accessible at 200 percent" to ::largeDock,
         )
-        val cases = layoutCases + if (layoutOnly) emptyList() else listOf(
+        val popupCases = listOf(
+            "popup follows real stages and returns Home once after success" to ::applyPopupFlow,
+            "popup failure keeps targets and offers retry at 200 percent" to ::applyPopupRetry,
+            "short popup keeps nine by sixteen and scrollable recovery actions" to ::shortApplyPopup,
+        )
+        val cases = if (applyPopupOnly) popupCases else popupCases + layoutCases + if (layoutOnly) emptyList() else listOf(
             "shading switch announces its label and toggles" to ::shadingSwitch,
             "offline retry is readable and actionable at 200 percent in a narrow canvas" to ::narrowRetry,
             "One UI preview exposes floating Done and compact save action" to ::oneUiActions,
@@ -247,9 +260,15 @@ class PreviewAccessibilityInstrumentation : Instrumentation() {
 
     private fun render(content: @Composable () -> Unit) {
         val generation = ++renderGeneration
+        val composed = CountDownLatch(1)
         runOnMainSync {
-            activity.setContent { key(generation) { SukiTheme(dynamicColor = false) { Surface { content() } } } }
+            activity.setContent { key(generation) { SukiTheme(dynamicColor = false) { Surface {
+                content()
+                SideEffect { composed.countDown() }
+            } } } }
         }
+        check(composed.await(5, TimeUnit.SECONDS)) { "Test content did not compose" }
+        waitForRenderedFrame()
         waitForIdleSync()
     }
 
@@ -444,6 +463,144 @@ class PreviewAccessibilityInstrumentation : Instrumentation() {
         check(applied.get() == image.id to 1) { "Wrong captured wallpaper/target: ${applied.get()}" }
     }
 
+    /** Only deferred fake operations are used; no WallpaperManager call is reachable here. */
+    private fun applyPopupFlow() {
+        val image = Wallpaper("popup-flow", "Popup Ocean", "Suki Studio", "Nature", drawableResId = R.drawable.hyperos_ocean_blue)
+        val controller = WallpaperApplyController().apply { open(image); selectTarget(WallpaperTarget.LOCK) }
+        val loaded = CompletableDeferred<Unit>()
+        val installed = CompletableDeferred<Unit>()
+        val calls = AtomicInteger()
+        val homeVisits = AtomicInteger()
+        render {
+            val scope = rememberCoroutineScope()
+            if (controller.isVisible) ApplyWallpaperScreen(image, LockscreenConfig(), controller.selectedTarget, controller.status,
+                controller::selectTarget, {
+                    scope.launch { controller.confirm { _, target ->
+                        check(target == WallpaperTarget.LOCK)
+                        calls.incrementAndGet()
+                        loaded.await()
+                        controller.markInstalling()
+                        installed.await()
+                    } }
+                }, controller::dismiss, stage = controller.stage,
+                onFeedbackDismissRequest = controller::returnToSelection,
+                onSuccess = { if (controller.consumeSuccess()) homeVisits.incrementAndGet() })
+            else Text("Popup test Home")
+        }
+        check(scrollToNode("start fake apply") { it.isClickable && it.isEnabled && targetContext.getString(R.string.apply_confirm) in labels(it) }
+            .performAction(AccessibilityNodeInfo.ACTION_CLICK))
+        awaitNode("preparing original image") { it.text?.toString() == targetContext.getString(R.string.apply_preparing) }
+        val card = awaitNode("nine by sixteen popup") { it.contentDescription?.toString() == targetContext.getString(R.string.apply_popup_description) }
+        val bounds = Rect().also(card::getBoundsInScreen)
+        check(kotlin.math.abs(bounds.width().toFloat() / bounds.height() - 9f / 16f) < 0.01f) { "Wrong popup ratio: $bounds" }
+        // Capture the settled dialog rather than its platform window fade-in.
+        SystemClock.sleep(350)
+        screenshot("apply-popup-preparing.png")
+        sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+        waitForIdleSync()
+        check(controller.isApplying && calls.get() == 1 && homeVisits.get() == 0)
+        runOnMainSync { loaded.complete(Unit) }
+        awaitNode("installing selected lock target") { it.text?.toString() == targetContext.getString(R.string.apply_installing_lock) }
+        check(findNode { it.text?.toString() == targetContext.getString(R.string.wallpaper_applied_success) } == null)
+        screenshot("apply-popup-installing.png")
+        runOnMainSync { installed.complete(Unit) }
+        awaitNode("actual fake operation succeeded") { it.text?.toString() == targetContext.getString(R.string.wallpaper_applied_success) }
+        check(homeVisits.get() == 0) { "Success confirmation must precede Home" }
+        // Snapshot after the 550ms image reveal, within the 900ms confirmation.
+        SystemClock.sleep(600)
+        screenshot("apply-popup-success.png")
+        awaitNode("returned Home") { it.text?.toString() == "Popup test Home" }
+        check(homeVisits.get() == 1 && calls.get() == 1)
+        check(!controller.consumeSuccess()) { "Success cannot navigate twice" }
+    }
+
+    private fun applyPopupRetry() {
+        val image = Wallpaper("popup-retry", "Popup Retry Ocean", "Suki Studio", "Nature", drawableResId = R.drawable.hyperos_ocean_blue)
+        val controller = WallpaperApplyController().apply { open(image); selectTarget(WallpaperTarget.HOME) }
+        val calls = AtomicInteger()
+        val navigated = AtomicInteger()
+        render {
+            val scope = rememberCoroutineScope()
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) {
+                ApplyWallpaperScreen(image, LockscreenConfig(), controller.selectedTarget, controller.status,
+                    controller::selectTarget, { scope.launch { controller.confirm { captured, target ->
+                        check(captured.id == image.id && target == WallpaperTarget.HOME)
+                        calls.incrementAndGet()
+                        throw java.io.IOException("Simulated error")
+                    } } }, controller::dismiss, stage = controller.stage,
+                    onFeedbackDismissRequest = controller::returnToSelection, onSuccess = { navigated.incrementAndGet() })
+            }
+        }
+        fun confirm() = scrollToNode("fake failing apply") {
+            it.isClickable && it.isEnabled && targetContext.getString(R.string.apply_confirm) in labels(it)
+        }.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+        check(confirm())
+        awaitNode("failure title") { it.text?.toString() == targetContext.getString(R.string.apply_failure_title) }
+        val retry = scrollToNode("popup retry") { it.isClickable && targetContext.getString(R.string.preview_save_retry) in labels(it) }
+        val retryLabel = awaitNode("large font retry label") { it.text?.toString() == targetContext.getString(R.string.preview_save_retry) }
+        val labelBounds = Rect().also(retryLabel::getBoundsInScreen)
+        // At least one 14sp glyph line at 200%; accessibility bounds can omit line spacing.
+        check(labelBounds.height() >= 28 * targetContext.resources.displayMetrics.density - 1) {
+            "Dialog lost 200 percent font scale: retry label is only ${labelBounds.height()}px high"
+        }
+        SystemClock.sleep(350)
+        screenshot("apply-popup-error-large-font.png")
+        check(retry.performAction(AccessibilityNodeInfo.ACTION_CLICK))
+        awaitNode("retry finished") { it.text?.toString() == targetContext.getString(R.string.apply_failure_title) }
+        check(calls.get() == 2)
+        check(scrollToNode("return to target selection") { it.isClickable && targetContext.getString(R.string.action_back) in labels(it) }
+            .performAction(AccessibilityNodeInfo.ACTION_CLICK))
+        awaitNode("selection restored") { it.text?.toString() == targetContext.getString(R.string.apply_sheet_title) }
+        check(controller.status == WallpaperApplyStatus.READY && controller.selectedTarget == WallpaperTarget.HOME)
+        check(navigated.get() == 0 && controller.wallpaper == image)
+    }
+
+    private fun shortApplyPopup() {
+        val image = Wallpaper("popup-short", "Short Ocean", "Suki Studio", "Nature", drawableResId = R.drawable.hyperos_ocean_blue)
+        val dismissed = AtomicInteger()
+        val retried = AtomicInteger()
+        render {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) {
+                // A 320dp viewport with 48dp reserved for system bars.
+                WallpaperApplyFeedbackDialog(image, WallpaperTarget.BOTH, WallpaperApplyStatus.ERROR, WallpaperApplyStage.PREPARING,
+                    { retried.incrementAndGet() }, { dismissed.incrementAndGet() }, {}, modifier = Modifier.size(340.dp, 272.dp))
+            }
+        }
+        val card = awaitNode("short popup") { it.contentDescription?.toString() == targetContext.getString(R.string.apply_popup_description) }
+        val bounds = Rect().also(card::getBoundsInScreen)
+        check(kotlin.math.abs(bounds.width().toFloat() / bounds.height() - 9f / 16f) < 0.01f) { "Stretched short popup: $bounds" }
+        check(bounds.height() <= 224 * targetContext.resources.displayMetrics.density + 1) {
+            "Short popup test is showing a previous full-height dialog: $bounds"
+        }
+        val retry = scrollToNode("short popup retry") { it.isClickable && targetContext.getString(R.string.preview_save_retry) in labels(it) }
+        val retryBounds = Rect().also(retry::getBoundsInScreen)
+        check(bounds.contains(retryBounds)) { "Retry action is outside the card: $retryBounds vs $bounds" }
+        val retryLabel = awaitNode("readable short retry label") { it.text?.toString() == targetContext.getString(R.string.preview_save_retry) }
+        val retryLabelBounds = Rect().also(retryLabel::getBoundsInScreen)
+        val density = targetContext.resources.displayMetrics.density
+        check(retryLabelBounds.width() >= 56 * density - 1 && retryLabelBounds.height() <= 80 * density + 1) {
+            "Short popup retry text must fit within two readable lines at 200 percent: $retryLabelBounds"
+        }
+        check(retryBounds.height() >= 48 * density - 1)
+        screenshot("apply-popup-short-retry-large-font.png")
+        check(retry.performAction(AccessibilityNodeInfo.ACTION_CLICK)) { "Short popup retry is not actionable" }
+        check(retried.get() == 1 && dismissed.get() == 0)
+        val back = scrollToNode("short popup recovery") { it.isClickable && targetContext.getString(R.string.action_back) in labels(it) }
+        val actionBounds = Rect().also(back::getBoundsInScreen)
+        check(bounds.contains(actionBounds)) { "Recovery action is outside the card: $actionBounds vs $bounds" }
+        check(actionBounds.height() >= 48 * density - 1)
+        val backLabel = awaitNode("readable short Back label") { it.text?.toString() == targetContext.getString(R.string.action_back) }
+        val backLabelBounds = Rect().also(backLabel::getBoundsInScreen)
+        check(backLabelBounds.width() >= 56 * density - 1 && backLabelBounds.height() <= 40 * density + 1) {
+            "Short popup Back text must stay on one readable line at 200 percent: $backLabelBounds"
+        }
+        screenshot("apply-popup-short-large-font.png")
+        check(back.performAction(AccessibilityNodeInfo.ACTION_CLICK)) { "Short popup recovery is not actionable" }
+        check(dismissed.get() == 1)
+    }
+
     private fun dualTargetRetry() {
         val image = Wallpaper("dual-retry", "Missing dual preview", "Dual Artist", "Nature",
             imageUrl = "file:///missing-dual-preview-regression.jpg")
@@ -616,10 +773,14 @@ class PreviewAccessibilityInstrumentation : Instrumentation() {
         }
     }
 
-    private fun captureFrame(): Bitmap {
+    private fun waitForRenderedFrame() {
         val ready = CountDownLatch(1)
         runOnMainSync { activity.window.decorView.postOnAnimation { activity.window.decorView.postOnAnimation { ready.countDown() } } }
         check(ready.await(5, TimeUnit.SECONDS))
+    }
+
+    private fun captureFrame(): Bitmap {
+        waitForRenderedFrame()
         return checkNotNull(uiAutomation.takeScreenshot())
     }
 

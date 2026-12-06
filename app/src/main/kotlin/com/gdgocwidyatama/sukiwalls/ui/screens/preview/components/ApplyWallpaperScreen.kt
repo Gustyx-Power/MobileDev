@@ -17,10 +17,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -32,16 +29,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.gdgocwidyatama.sukiwalls.R
 import com.gdgocwidyatama.sukiwalls.data.model.LockscreenConfig
 import com.gdgocwidyatama.sukiwalls.data.model.Wallpaper
 import com.gdgocwidyatama.sukiwalls.ui.screens.preview.WallpaperApplyStatus
+import com.gdgocwidyatama.sukiwalls.ui.screens.preview.WallpaperApplyStage
 import com.gdgocwidyatama.sukiwalls.ui.screens.preview.WallpaperTarget
 
 /** Only the explicit confirmation callback may apply a wallpaper. */
@@ -55,17 +50,22 @@ internal fun ApplyWallpaperScreen(
     onConfirm: () -> Unit,
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
+    stage: WallpaperApplyStage = WallpaperApplyStage.PREPARING,
+    onFeedbackDismissRequest: () -> Unit = onDismissRequest,
+    onSuccess: () -> Unit = {},
 ) {
-    val applying = status == WallpaperApplyStatus.APPLYING
-    val success = status == WallpaperApplyStatus.SUCCESS
-    BackHandler { if (!applying) onDismissRequest() }
+    val feedbackVisible = status != WallpaperApplyStatus.READY
+    BackHandler {
+        if (status == WallpaperApplyStatus.ERROR) onFeedbackDismissRequest()
+        else if (!feedbackVisible) onDismissRequest()
+    }
     Scaffold(modifier = modifier.fillMaxSize().testTag("apply_screen"),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         contentWindowInsets = WindowInsets.safeDrawing) { insets ->
         Column(Modifier.fillMaxSize().padding(insets).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onDismissRequest, enabled = !applying, modifier = Modifier.testTag("apply_back")) {
+                IconButton(onClick = onDismissRequest, enabled = !feedbackVisible, modifier = Modifier.testTag("apply_back")) {
                     Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.action_back))
                 }
                 Text(stringResource(R.string.apply_sheet_title), style = MaterialTheme.typography.headlineSmall)
@@ -80,7 +80,7 @@ internal fun ApplyWallpaperScreen(
                     val selected = selectedTarget == WallpaperTarget.BOTH ||
                         selectedTarget == (if (mode == PreviewMode.LOCK) WallpaperTarget.LOCK else WallpaperTarget.HOME)
                     Surface(modifier = Modifier.weight(1f).testTag("apply_target_${mode.name.lowercase()}")
-                        .selectable(selected, enabled = !applying && !success, role = Role.Button, onClick = {
+                        .selectable(selected, enabled = !feedbackVisible, role = Role.Button, onClick = {
                             val next = !selected
                             val lock = if (mode == PreviewMode.LOCK) next else selectedTarget == WallpaperTarget.LOCK || selectedTarget == WallpaperTarget.BOTH
                             val home = if (mode == PreviewMode.HOME) next else selectedTarget == WallpaperTarget.HOME || selectedTarget == WallpaperTarget.BOTH
@@ -108,30 +108,13 @@ internal fun ApplyWallpaperScreen(
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(stringResource(R.string.preview_apply_explanation), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (status != WallpaperApplyStatus.READY) {
-                Row(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (applying) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
-                    else Icon(if (success) Icons.Rounded.CheckCircle else Icons.Rounded.ErrorOutline, null,
-                        tint = if (success) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
-                    Text(stringResource(when (status) {
-                        WallpaperApplyStatus.APPLYING -> R.string.wallpaper_applying
-                        WallpaperApplyStatus.SUCCESS -> R.string.wallpaper_applied_success
-                        else -> R.string.wallpaper_applied_failure
-                    }), style = MaterialTheme.typography.bodyMedium,
-                        color = if (status == WallpaperApplyStatus.ERROR) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
-                }
-            }
-            Button(onClick = if (success) onDismissRequest else onConfirm,
-                enabled = !applying && (success || selectedTarget != null),
+            Button(onClick = onConfirm,
+                enabled = !feedbackVisible && selectedTarget != null,
                 modifier = Modifier.fillMaxWidth().testTag("apply_confirm")) {
-                Text(stringResource(when (status) {
-                    WallpaperApplyStatus.APPLYING -> R.string.wallpaper_applying
-                    WallpaperApplyStatus.SUCCESS -> R.string.lockscreen_action_done
-                    WallpaperApplyStatus.ERROR -> R.string.apply_retry
-                    else -> R.string.apply_confirm
-                }), modifier = Modifier.padding(vertical = 8.dp))
+                Text(stringResource(R.string.apply_confirm), modifier = Modifier.padding(vertical = 8.dp))
             }
         }
     }
+    if (feedbackVisible) WallpaperApplyFeedbackDialog(wallpaper, selectedTarget, status, stage,
+        onRetry = onConfirm, onDismissRequest = onFeedbackDismissRequest, onSuccess = onSuccess)
 }

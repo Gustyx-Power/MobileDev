@@ -115,8 +115,17 @@
     <string name="apply_home_title">Layar Utama</string>
     <string name="apply_home_subtitle">Hanya Layar Utama</string>
     <string name="apply_home_desc">Terapkan wallpaper secara eksklusif ke layar beranda launcher.</string>
-    <string name="wallpaper_applied_success">Wallpaper berhasil diterapkan!</string>
+    <string name="wallpaper_applied_success">Wallpaper berhasil dipasang</string>
     <string name="wallpaper_applied_failure">Wallpaper belum berhasil diterapkan. Periksa koneksi atau pilih gambar lain, lalu coba lagi.</string>
+    <string name="apply_popup_description">Proses pemasangan wallpaper</string>
+    <string name="apply_preparing">Menyiapkan gambar…</string>
+    <string name="apply_preparing_description">Memuat gambar asli untuk tampilan barumu.</string>
+    <string name="apply_installing_lock">Memasang ke layar kunci…</string>
+    <string name="apply_installing_home">Memasang ke layar beranda…</string>
+    <string name="apply_installing_both">Memasang ke layar kunci dan beranda…</string>
+    <string name="apply_installing_description">Sebentar lagi, wallpaper pilihanmu siap tampil.</string>
+    <string name="apply_failure_title">Wallpaper belum terpasang</string>
+    <string name="apply_returning_home">Kembali ke Home…</string>
 
     <!-- 4. Lockscreen Expressive & Customizer -->
     <string name="lockscreen_customize_title">Kustomisasi Layar Kunci</string>
