@@ -26,9 +26,12 @@ Template ini menyediakan kerangka awal (*starter template*) dengan prinsip *true
 - **Spotlight Carousel**: Maksimal lima wallpaper unik dari kategori yang beragam, otomatis maju setiap 3 detik, swipe/panah, tombol jeda, parallax ringan, indikator posisi, dan pilihan yang dipertahankan saat kembali dari preview. Timer berhenti saat disentuh, keluar dari layar, atau aplikasi berada di latar belakang.
 - **2-Column Stacking Card Gallery**: Galeri wallpaper dinamis dengan efek Scrim Gradient, chip kategori, dan kartu konten adaptif.
 - **Preferences Persistence**: Tema, status onboarding, dan gaya awal jam preview disimpan menggunakan **Jetpack DataStore Preferences**. Gaya jam ini hanya mengubah preview SukiWalls; jam layar kunci Android tetap mengikuti sistem.
+- **Preview 9:16**: Kartu wallpaper berasio 9:16 memiliki margin dari tepi layar dan area notch, serta bisa digeser untuk berganti gambar. Tombol kembali, Info, Selesai, nama wallpaper, author, dan kapsul Kunci/Beranda berada di dalam preview; navigasi serta toolbar ringkas Jam/Warna/Bayangan/Simpan ada di bawahnya. Lima gaya jam, warna, dan bayangan pratinjau mengikuti tema aplikasi dan Dynamic Color. Kontrol tetap dapat digulir pada layar pendek atau teks besar.
+- **Pilihan Layar Terpisah**: Selesai membuka halaman dengan preview Kunci dan Beranda berdampingan. Ketuk langsung masing-masing kartu untuk memilih atau membatalkannya, tanpa checkbox; bingkai dan warna kartu menunjukkan pilihan. Tombol Terapkan aktif setelah minimal satu layar dipilih. Hanya konfirmasi ini yang menjalankan penerapan wallpaper.
+- **Simpan ke Galeri**: Simpan gambar sumber ke `Pictures/SukiWalls/` dengan format/resolusi asli, indikator proses pada Simpan, dan toast sementara dengan retry atau aksi Buka. Toast tidak menggeser preview. Jam, warna, ikon, dan bayangan simulasi tidak masuk gambar yang disimpan atau diterapkan.
 - **About & Community**: Branding SukiWalls dengan `based by LuminaWalls`, cerita Study Jam bersama GDGoC Widyatama, satu kartu besar “The people behind it” untuk [Dimas Dwi Ariyanto (@pavelc4)](https://github.com/pavelc4) sebagai **Speaker On Study Jam Mobile Apps Development GDGoC Widyatama** dan pemberi prototipe tugas LuminaWalls, serta contributor dinamis. Kartu [Gustyx-Power](https://github.com/Gustyx-Power) sebagai **Member Contributor** berada di bawahnya; kredit lokal tetap tersedia offline.
 - **Floating Navigation Bar**: Navigasi bawah melayang yang modern dengan animasi seleksi tab.
-- **Native Wallpaper Manager**: Pasang wallpaper langsung ke Layar Utama (*Home Screen*), Layar Kunci (*Lock Screen*), atau keduanya via BottomSheet.
+- **Native Wallpaper Manager**: Ketuk preview Layar Utama (*Home Screen*), Layar Kunci (*Lock Screen*), atau keduanya pada halaman pilihan layar, lalu konfirmasi dengan **Pasang wallpaper**. Halaman menampilkan proses, keberhasilan, dan retry saat gagal; memilih target saja belum memasang gambar.
 - **Remote API & Asynchronous Image Loading**: Integrasi REST API Cloudflare Worker dan caching gambar berkecepatan tinggi dengan Coil.
 - **Production-Ready R8 Build**: Konfigurasi optimasi kompilasi APK rilis dengan ProGuard/R8 code shrinking dan resource shrinking.
 
@@ -36,7 +39,7 @@ Template ini menyediakan kerangka awal (*starter template*) dengan prinsip *true
 
 SukiWalls menggunakan API wajib dari [materi Sesi 5](https://doc-mobiledev.pages.dev/sesi-5/): `GET https://lumiwalls.pavelc4.workers.dev/wallpapers`. Respons dibaca dari objek `items`, dengan dukungan `nextCursor` jika katalog dipaginasi. Wallpaper panitia tampil lebih dulu, lalu seluruh 32 entri koleksi awal; ID yang sama hanya muncul sekali. Pencarian dan chip kategori bekerja pada katalog gabungan.
 
-Home memakai `thumbUrl`, preview memakai `imageUrl`, dan penerapan memakai `downloadUrl`. API dan Coil berbagi OkHttp client dengan timeout koneksi/baca 15 detik serta penanganan DNS dari panitia yang hanya berlaku untuk host LumiWalls. Host gambar lain tetap memakai DNS sistem.
+Home memakai `thumbUrl`, preview memakai `imageUrl`, dan penerapan/penyimpanan memakai `downloadUrl`. API dan Coil berbagi OkHttp client dengan timeout koneksi/baca 15 detik serta penanganan DNS dari panitia yang hanya berlaku untuk host LumiWalls. Host gambar lain tetap memakai DNS sistem.
 
 Katalog API terakhir disimpan ke file aplikasi dan digunakan kembali saat offline. Gambar bawaan selalu tersedia; gambar jaringan bergantung pada cache Coil yang masih tersedia. Menyimpan metadata katalog tidak mengunduh seluruh gambar, dan tersimpannya thumbnail tidak menjamin URL preview atau download sudah tersimpan.
 
@@ -45,6 +48,10 @@ Gambar yang gagal menampilkan pesan sesuai konektivitas dan tombol retry per gam
 Tes parser, pagination, pembatalan request, cache, repository, pencarian, pemilihan preview, dan penanganan hasil penerapan wallpaper dapat dijalankan dengan `./gradlew :app:testDebugUnitTest` (Windows: `.\gradlew.bat :app:testDebugUnitTest`). Rincian implementasi dan verifikasi ada di [rencana integrasi](doc/plans/2026-12-05-gdgoc-rest-api.md).
 
 Perilaku retry, pilihan Spotlight, default gaya jam, dan penggabungan contributor juga memiliki unit test. Desain terbaru ada di [desain setup, Spotlight, About, dan gambar offline](doc/design/2026-12-05-ui-motion-offline.md); hasil build dan pemeriksaan perangkat dicatat di [laporan verifikasi](doc/verification/2026-12-05-ui-motion-offline.md).
+
+Revisi terbaru mengikuti [desain preview 9:16 dan dua layar](doc/design/2026-12-06-preview-9x16-dual-target.md), menggantikan ukuran immersive dan sheet pada [desain One UI dan galeri](doc/design/2026-12-06-oneui-preview-gallery.md). Alur konfirmasi tetap mempertahankan jaminan [Studio Material](doc/design/2026-12-06-material-preview-studio.md). Penyimpanan galeri terpisah dari cache gambar: gambar jaringan diunduh dari sumber asli saat diperlukan, dibatasi 64 MiB per ekspor, dan file sementara dibersihkan. Izin tulis penyimpanan hanya diminta pada Android 8/9; perangkat lebih baru memakai MediaStore tanpa izin baca koleksi galeri. Jika izin ditolak permanen, tersedia **Buka pengaturan** dan petunjuk mengizinkan Penyimpanan; setelah kembali, pengguna menekan **Coba lagi** untuk menyimpan wallpaper yang sebelumnya dipilih. Jika toast error sudah hilang, tekan Simpan pada wallpaper tersebut untuk membuka kembali aksi pemulihannya.
+
+Hasil pengujian ketukan kartu, aksesibilitas, toast, dan audit perangkat dicatat dalam [laporan verifikasi preview terbaru](doc/verification/2026-12-06-preview-9x16-dual-target.md).
 
 ---
 
