@@ -50,6 +50,91 @@ Penyimpanan galeri terpisah dari cache gambar: gambar jaringan diunduh dari sumb
 
 ---
 
+## Alur Kerja Aplikasi
+
+Diagram berikut mendokumentasikan alur SukiWalls berdasarkan perilaku aplikasi saat ini. Sumber diagram tersedia di [`doc/diagrams`](doc/diagrams/), sedangkan SVG UML disimpan lokal agar dapat dibaca tanpa layanan gambar eksternal.
+
+### UML Use Case
+
+Use case menunjukkan interaksi Pengguna dengan katalog, preview, penyimpanan, pemasangan wallpaper, Settings, About, serta layanan pendukung API, penyedia gambar, Android, dan GitHub.
+
+<p align="center">
+  <img src="doc/assets/diagrams/use-case.svg" alt="UML use case SukiWalls dengan Pengguna, API LumiWalls, layanan Android, penyedia gambar, dan GitHub API" width="900">
+</p>
+
+### UML Activity — Alur Utama
+
+Activity diagram utama mencakup pemeriksaan setup, pembacaan cache dan refresh API, Home, pencarian, preview, penyimpanan gambar asli, pemasangan wallpaper, Settings, dan About.
+
+<p align="center">
+  <img src="doc/assets/diagrams/activity-main.svg" alt="UML activity alur utama SukiWalls dari setup sampai Home, preview, simpan, dan navigasi" width="900">
+</p>
+
+### UML Activity — Pemasangan Wallpaper
+
+Activity detail ini menegaskan bahwa pemilihan target belum menerapkan wallpaper. Hanya konfirmasi yang memulai proses; status berpindah dari **PREPARING** ke **INSTALLING**, gagal dapat diulang, dan sukses harus menerima ID positif dari Android sebelum kembali ke Home.
+
+<p align="center">
+  <img src="doc/assets/diagrams/activity-apply-wallpaper.svg" alt="UML activity detail pemilihan target dan proses popup pemasangan wallpaper SukiWalls" width="900">
+</p>
+
+### Flowchart Aplikasi
+
+Flowchart ringkas berikut menunjukkan jalur utama aplikasi, termasuk fallback cache saat API gagal, penyimpanan ke galeri, dan retry pemasangan wallpaper.
+
+```mermaid
+flowchart TD
+    Start([Buka SukiWalls]) --> Prefs[Baca preferensi DataStore]
+    Prefs --> CatalogStart[Mulai refresh katalog di latar belakang]
+    Prefs --> Setup{Setup selesai?}
+    Setup -- Tidak --> Wizard[Welcome → Appearance → Lockscreen → Ready]
+    Wizard --> SavePrefs[Simpan status setup, tema, dan gaya jam]
+    Setup -- Ya --> Home[Home: Spotlight, pencarian, kategori, koleksi]
+    SavePrefs --> Home
+    CatalogStart --> Catalog[Gunakan katalog bawaan, baca cache, lalu coba API]
+    Catalog --> Api{API berhasil?}
+    Api -- Ya --> CatalogUpdate[Perbarui Home dengan katalog remote + bawaan]
+    Api -- Tidak --> Offline[Home tetap memakai cache atau katalog bawaan + retry]
+    CatalogUpdate --> Home
+    Offline --> Home
+    Home --> Choice{Pilihan pengguna}
+    Choice -- Refresh --> Catalog
+    Choice -- Settings --> Settings[Ubah tema atau ulangi setup]
+    Settings --> Home
+    Choice -- About/Kontributor --> About[Tampilkan kredit lokal dan GitHub bila tersedia]
+    About --> Home
+    Choice -- Pilih wallpaper --> Preview[Preview 9:16]
+    Preview --> PreviewChoice{Aksi preview}
+    PreviewChoice -- Kustomisasi --> Preview
+    PreviewChoice -- Simpan --> Permission{Android 8/9 perlu izin?}
+    Permission -- Ya, ditolak --> SaveError[Retry atau buka pengaturan]
+    SaveError --> Preview
+    Permission -- Ya, diberikan --> Gallery[Simpan sumber asli ke galeri]
+    Permission -- Tidak --> Gallery
+    Gallery --> Preview
+    PreviewChoice -- Pasang --> Targets[Pilih Kunci/Beranda/keduanya]
+    Targets --> Selected{Target dipilih?}
+    Selected -- Belum --> Targets
+    Selected -- Sudah --> Confirm[Konfirmasi Pasang wallpaper]
+    Confirm --> Prepare[Popup 9:16: PREPARING + blur]
+    Prepare --> Source{Sumber asli tersedia?}
+    Source -- Tidak --> ApplyError[ERROR: pertahankan target]
+    Source -- Ya --> Install[INSTALLING → WallpaperManager]
+    Install --> System{ID wallpaper positif?}
+    System -- Tidak --> ApplyError
+    System -- Ya --> Success[SUCCESS → tunggu 900 ms]
+    Success --> Home
+    ApplyError --> Retry{Coba lagi?}
+    Retry -- Ya --> Prepare
+    Retry -- Tidak --> Targets
+    PreviewChoice -- Kembali --> Home
+
+    classDef decision fill:#fff4cc,stroke:#a07800,color:#222;
+    class Setup,Api,Choice,PreviewChoice,Permission,Selected,Source,System,Retry decision;
+```
+
+Versi sumber flowchart dapat dibuka di [`doc/diagrams/app-flow.mmd`](doc/diagrams/app-flow.mmd).
+
 ## Screenshot
 
 Seluruh gambar berikut tersedia di [`doc/assets`](doc/assets). Tampilan versi sebelumnya ditempatkan pada bagian arsip di bawah.

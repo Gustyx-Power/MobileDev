@@ -1,0 +1,70 @@
+@startuml
+title UML Use Case — SukiWalls
+
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam packageStyle rectangle
+skinparam usecase {
+  BackgroundColor #F7F9FC
+  BorderColor #52606D
+}
+skinparam rectangle {
+  BackgroundColor #FFFFFF
+  BorderColor #52606D
+}
+
+actor "Pengguna" as User
+actor "REST API\nLumiWalls" as Api
+actor "Penyedia gambar" as ImageHost
+actor "Layanan Android" as Android
+actor "GitHub API" as Github
+
+rectangle "SukiWalls" {
+  usecase "Menyelesaikan setup awal" as Setup
+  usecase "Menjelajah katalog wallpaper" as Browse
+  usecase "Mencari dan memfilter kategori" as Search
+  usecase "Menyegarkan katalog" as Refresh
+  usecase "Melihat preview 9:16" as Preview
+  usecase "Menyesuaikan jam, warna,\ndan bayangan simulasi" as Customize
+  usecase "Menyimpan gambar asli\nke galeri" as Save
+  usecase "Menerapkan wallpaper" as Apply
+  usecase "Memilih target Kunci,\nBeranda, atau keduanya" as SelectTarget
+  usecase "Memuat sumber gambar asli" as LoadOriginal
+  usecase "Mengatur tema atau\nmengulang setup dari Settings" as Settings
+  usecase "Melihat About dan kontributor" as About
+}
+
+User --> Setup
+User --> Browse
+User --> Refresh
+User --> Preview
+User --> Save
+User --> Apply
+User --> Settings
+User --> About
+
+Search .> Browse : <<extend>>
+Customize .> Preview : <<extend>>
+Save .> LoadOriginal : <<include>>
+Apply .> LoadOriginal : <<include>>
+Apply .> SelectTarget : <<include>>
+
+Refresh -- Api
+Preview -- ImageHost
+LoadOriginal -- ImageHost
+Save -- Android
+Apply -- Android
+About -- Github
+
+note right of Apply
+  Pemilihan target tidak memasang wallpaper.
+  Penerapan hanya berjalan setelah konfirmasi.
+  SUCCESS memerlukan ID wallpaper positif.
+end note
+
+note right of About
+  Kredit lokal tetap tersedia;
+  kontributor GitHub dimuat jika tersedia.
+end note
+@enduml

@@ -1,0 +1,48 @@
+flowchart TD
+    Start([Buka SukiWalls]) --> Prefs[Baca preferensi DataStore]
+    Prefs --> CatalogStart[Mulai refresh katalog di latar belakang]
+    Prefs --> Setup{Setup selesai?}
+    Setup -- Tidak --> Wizard[Welcome → Appearance → Lockscreen → Ready]
+    Wizard --> SavePrefs[Simpan status setup, tema, dan gaya jam]
+    Setup -- Ya --> Home[Home: Spotlight, pencarian, kategori, koleksi]
+    SavePrefs --> Home
+    CatalogStart --> Catalog[Gunakan katalog bawaan, baca cache, lalu coba API]
+    Catalog --> Api{API berhasil?}
+    Api -- Ya --> CatalogUpdate[Perbarui Home dengan katalog remote + bawaan]
+    Api -- Tidak --> Offline[Home tetap memakai cache atau katalog bawaan + retry]
+    CatalogUpdate --> Home
+    Offline --> Home
+    Home --> Choice{Pilihan pengguna}
+    Choice -- Refresh --> Catalog
+    Choice -- Settings --> Settings[Ubah tema atau ulangi setup]
+    Settings --> Home
+    Choice -- About/Kontributor --> About[Tampilkan kredit lokal dan GitHub bila tersedia]
+    About --> Home
+    Choice -- Pilih wallpaper --> Preview[Preview 9:16]
+    Preview --> PreviewChoice{Aksi preview}
+    PreviewChoice -- Kustomisasi --> Preview
+    PreviewChoice -- Simpan --> Permission{Android 8/9 perlu izin?}
+    Permission -- Ya, ditolak --> SaveError[Retry atau buka pengaturan]
+    SaveError --> Preview
+    Permission -- Ya, diberikan --> Gallery[Simpan sumber asli ke galeri]
+    Permission -- Tidak --> Gallery
+    Gallery --> Preview
+    PreviewChoice -- Pasang --> Targets[Pilih Kunci/Beranda/keduanya]
+    Targets --> Selected{Target dipilih?}
+    Selected -- Belum --> Targets
+    Selected -- Sudah --> Confirm[Konfirmasi Pasang wallpaper]
+    Confirm --> Prepare[Popup 9:16: PREPARING + blur]
+    Prepare --> Source{Sumber asli tersedia?}
+    Source -- Tidak --> ApplyError[ERROR: pertahankan target]
+    Source -- Ya --> Install[INSTALLING → WallpaperManager]
+    Install --> System{ID wallpaper positif?}
+    System -- Tidak --> ApplyError
+    System -- Ya --> Success[SUCCESS → tunggu 900 ms]
+    Success --> Home
+    ApplyError --> Retry{Coba lagi?}
+    Retry -- Ya --> Prepare
+    Retry -- Tidak --> Targets
+    PreviewChoice -- Kembali --> Home
+
+    classDef decision fill:#fff4cc,stroke:#a07800,color:#222;
+    class Setup,Api,Choice,PreviewChoice,Permission,Selected,Source,System,Retry decision;

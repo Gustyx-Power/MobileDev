@@ -1,0 +1,85 @@
+@startuml
+title UML Activity — Alur Utama SukiWalls
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam activity {
+  BackgroundColor #F7F9FC
+  BorderColor #52606D
+  DiamondBackgroundColor #FFF4CC
+  DiamondBorderColor #A07800
+  StartColor #137333
+  EndColor #B3261E
+  BarColor #52606D
+}
+
+start
+:Buka aplikasi;
+:Baca preferensi tema, status setup,\ndan gaya jam dari DataStore;
+:Mulai refresh katalog secara asinkron;
+
+if (Setup sudah selesai?) then (belum)
+  :Tampilkan Welcome;
+  :Pilih Appearance;
+  :Coba playground lockscreen;
+  :Tampilkan Ready;
+  :Simpan setup selesai,\ntema, dan gaya jam;
+else (sudah)
+  :Lewati setup;
+endif
+
+:Tampilkan Home dengan katalog bawaan\nyang langsung tersedia;
+if (Refresh katalog selesai?) then (ya)
+  if (Remote berhasil?) then (ya)
+    :Gabungkan katalog remote, cache,\ndan bawaan tanpa duplikasi ID;
+    :Perbarui Home dengan katalog gabungan;
+    :Simpan metadata katalog;
+  else (tidak)
+    :Pertahankan cache atau katalog bawaan;
+    :Tampilkan status koneksi/error\ndan retry pada area terkait;
+  endif
+else (masih berjalan)
+  :Biarkan Home tetap dapat digunakan\nsambil katalog dimuat;
+endif
+
+repeat
+  :Pengguna memilih tindakan;
+  if (Menjelajah katalog?) then (ya)
+    :Cari, pilih kategori, atau refresh katalog;
+    :Tampilkan hasil dan pertahankan filter aktif;
+  elseif (Membuka wallpaper?) then (ya)
+    :Buka preview 9:16;
+    :Geser koleksi atau ubah\njam, warna, dan bayangan;
+    if (Simpan gambar?) then (ya)
+      if (Android 8/9 dan izin belum ada?) then (ya)
+        :Minta izin penyimpanan;
+        if (Izin diberikan?) then (ya)
+          :Unduh/ambil sumber asli\ndan simpan ke Pictures/SukiWalls;
+        else (tidak)
+          :Tampilkan retry atau\nBuka pengaturan;
+        endif
+      else (tidak)
+        :Unduh/ambil sumber asli\ndan simpan ke MediaStore;
+      endif
+      :Tampilkan feedback simpan;
+    elseif (Pasang wallpaper?) then (ya)
+      :Buka halaman penerapan wallpaper;
+      :Kembali ke Home setelah sukses\natau kembali ke pilihan layar saat gagal;
+    else (kembali)
+      :Kembali ke Home;
+    endif
+  elseif (Membuka Settings?) then (ya)
+    :Ubah tema atau pilih ulang setup;
+    if (Setup diulang?) then (ya)
+      :Kembali ke Setup;
+      :Selesaikan setup;
+    endif
+  elseif (Membuka Contributors/About?) then (ya)
+    :Tampilkan kredit lokal\ndan kontributor GitHub bila tersedia;
+  elseif (Keluar?) then (ya)
+    stop
+  endif
+repeat while (Aplikasi tetap digunakan?) is (ya)
+
+stop
+@enduml

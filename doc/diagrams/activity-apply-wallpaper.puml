@@ -1,0 +1,68 @@
+@startuml
+title UML Activity — Penerapan Wallpaper
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam activity {
+  BackgroundColor #F7F9FC
+  BorderColor #52606D
+  DiamondBackgroundColor #FFF4CC
+  DiamondBorderColor #A07800
+  StartColor #137333
+  EndColor #B3261E
+}
+
+start
+:Pengguna menekan Pasang wallpaper\ndi preview;
+:Buka halaman pemilihan layar;
+:Target Kunci dan Beranda terpilih\nsecara awal;
+
+repeat
+  :Pilih atau batalkan kartu Kunci,\nBeranda, atau keduanya;
+  if (Minimal satu target dipilih?) then (belum)
+    :Nonaktifkan tombol Pasang wallpaper;
+    if (Kembali ke preview?) then (ya)
+      :Kembali ke preview;
+      stop
+    endif
+  else (sudah)
+    :Aktifkan tombol Pasang wallpaper;
+    if (Pengguna konfirmasi?) then (ya)
+      break
+    else (belum)
+      if (Kembali ke preview?) then (ya)
+        :Kembali ke preview;
+        stop
+      endif
+    endif
+  endif
+repeat while (Belum konfirmasi) is (ya)
+
+repeat
+  :Popup 9:16 tampil dengan gambar blur\nserta status PREPARING;
+  :Muat sumber gambar asli\n(downloadUrl atau imageUrl);
+  if (Gambar tersedia?) then (tidak)
+    :Tampilkan ERROR;
+    :Pertahankan wallpaper dan target pilihan;
+  else (ya)
+    :Ubah status popup menjadi INSTALLING;
+    :Panggil Android WallpaperManager\nuntuk target yang dipilih;
+    if (ID wallpaper positif?) then (tidak)
+      :Tampilkan ERROR;
+      :Pertahankan wallpaper dan target pilihan;
+    else (ya)
+      :Tampilkan SUCCESS dan hilangkan blur;
+      :Tunggu 900 ms;
+      :Konsumsi hasil sukses satu kali;
+      :Kembali otomatis ke Home;
+      stop
+    endif
+  endif
+  if (Coba lagi?) then (ya)
+    :Ulangi proses dengan wallpaper\ndan target yang dipertahankan;
+  else (kembali)
+    :Kembali ke pemilihan layar;
+    stop
+  endif
+repeat while (Mengulang penerapan?) is (ya)
+@enduml
