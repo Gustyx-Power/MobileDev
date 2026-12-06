@@ -5,7 +5,9 @@ import android.graphics.Bitmap
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -69,6 +71,7 @@ fun NetworkImage(
     contentScale: ContentScale = ContentScale.Crop,
     failurePresentation: ImageFailurePresentation = ImageFailurePresentation.COMPACT,
     errorFallback: (@Composable () -> Unit)? = null,
+    errorContentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
     val model: Any? = when {
         drawableResId != 0 -> drawableResId
@@ -78,7 +81,9 @@ fun NetworkImage(
 
     if (model == null) {
         Box(modifier = modifier.fillMaxSize()) {
-            if (errorFallback != null) errorFallback() else ImageUnavailable(false, null, failurePresentation)
+            Box(Modifier.fillMaxSize().padding(errorContentPadding)) {
+                if (errorFallback != null) errorFallback() else ImageUnavailable(false, null, failurePresentation)
+            }
         }
         return
     }
@@ -118,7 +123,9 @@ fun NetworkImage(
                 }
             },
             error = {
-                if (errorFallback != null) errorFallback() else ImageUnavailable(offline, retry, failurePresentation)
+                Box(Modifier.fillMaxSize().padding(errorContentPadding)) {
+                    if (errorFallback != null) errorFallback() else ImageUnavailable(offline, retry, failurePresentation)
+                }
             },
         )
     }

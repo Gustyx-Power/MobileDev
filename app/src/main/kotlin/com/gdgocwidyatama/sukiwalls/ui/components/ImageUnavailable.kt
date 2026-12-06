@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BrokenImage
 import androidx.compose.material.icons.rounded.CloudOff
@@ -37,9 +39,10 @@ internal fun ImageUnavailable(
         contentAlignment = Alignment.Center,
     ) {
         Column(
-            modifier = Modifier.padding(
-                horizontal = 12.dp,
-                vertical = if (presentation == ImageFailurePresentation.EXPANDED) 72.dp else 12.dp,
+            modifier = Modifier.padding(12.dp).then(
+                if (presentation == ImageFailurePresentation.EXPANDED) {
+                    Modifier.verticalScroll(rememberScrollState())
+                } else Modifier,
             ),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp),
