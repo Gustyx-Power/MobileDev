@@ -1,55 +1,52 @@
 package com.gdgocwidyatama.sukiwalls.ui.screens.preview.components
 
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import com.gdgocwidyatama.sukiwalls.R
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Text
 
 @Composable
-fun PreviewTopBar(
-    onExitClick: () -> Unit,
-    onApplyClick: () -> Unit,
+internal fun PreviewTopBar(
+    onBackClick: () -> Unit,
+    onInfoClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onApplyClick: () -> Unit = {},
+    applyEnabled: Boolean = true,
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Button(
-            onClick = onExitClick,
-            colors = ButtonDefaults.buttonColors(
-                color = Color(0xFF2C2C30),
-            ),
-        ) {
-            Text(
-                text = stringResource(R.string.action_exit),
-                color = Color.White,
-            )
+    Row(modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        val floatingButton = Modifier.size(48.dp).background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape)
+        IconButton(onClick = onBackClick, modifier = floatingButton.testTag("preview_back")) {
+            Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.action_back),
+                tint = MaterialTheme.colorScheme.onSurface)
         }
-
-        Button(
-            onClick = onApplyClick,
-            colors = ButtonDefaults.buttonColorsPrimary(
-                color = Color(0xFF2979FF),
-            ),
-        ) {
-            Text(
-                text = stringResource(R.string.action_apply_hyper),
-                color = Color.White,
-            )
+        Spacer(Modifier.weight(1f))
+        IconButton(onClick = onInfoClick, modifier = floatingButton.testTag("preview_info")) {
+            Icon(Icons.Rounded.Info, stringResource(R.string.preview_info_title),
+                tint = MaterialTheme.colorScheme.onSurface)
+        }
+        FilledTonalButton(onClick = onApplyClick, enabled = applyEnabled,
+            modifier = Modifier.padding(start = 8.dp).heightIn(min = 48.dp).testTag("preview_apply")) {
+            Text(stringResource(R.string.lockscreen_action_done))
         }
     }
 }
