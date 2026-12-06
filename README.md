@@ -1,19 +1,18 @@
 <p align="center">
-  <img src="https://img.shields.io/badge/Kotlin-2.0+-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white&labelColor=222" alt="Kotlin">
+  <img src="https://img.shields.io/badge/Kotlin-2.3.20-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white&labelColor=222" alt="Kotlin 2.3.20">
   <img src="https://img.shields.io/badge/Android-Jetpack%20Compose-3DDC84?style=for-the-badge&logo=android&logoColor=white&labelColor=222" alt="Jetpack Compose">
   <img src="https://img.shields.io/badge/Material%203-Monet-0B57D0?style=for-the-badge&logo=materialdesign&logoColor=white&labelColor=222" alt="Material 3">
-  <a href="https://github.com/gdgocwidyatama/MobileDev"><img src="https://img.shields.io/badge/Submission-Portal-137333?style=for-the-badge&logo=github&logoColor=white&labelColor=222" alt="Submission Portal"></a>
+  <a href="https://github.com/Gustyx-Power/MobileDev"><img src="https://img.shields.io/badge/SukiWalls-GitHub-137333?style=for-the-badge&logo=github&logoColor=white&labelColor=222" alt="Repositori SukiWalls"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue?style=for-the-badge&logo=opensourceinitiative&logoColor=white&labelColor=222" alt="License: MIT"></a>
 </p>
 
-# LuminaWalls - Starter Template Peserta
+# SukiWalls
 
-**LuminaWalls** adalah proyek aplikasi wallpaper Android modern berbasis **Jetpack Compose** dan **Material 3 Design**, yang dirancang khusus sebagai materi pembelajaran hands-on **Google Developer Group (GDG) On Campus Widyatama University**.
+**SukiWalls** adalah aplikasi wallpaper Android berbasis **Kotlin**, **Jetpack Compose**, dan **Material 3**. Jelajahi koleksi wallpaper, coba tampilannya pada simulasi layar kunci dan beranda, lalu simpan gambar asli atau pasang langsung ke layar pilihanmu.
 
-Template ini menyediakan kerangka awal (*starter template*) dengan prinsip *true blank canvas*: peserta dipandu merakit aplikasi dari nol, memahami arsitektur deklaratif, memasang dependensi secara inkremental, hingga merilis file APK produksi.
+Proyek ini dikembangkan sebagai capstone **GDGoC Widyatama Study Jam Mobile Apps Development**, dengan tema yang bisa disesuaikan, playground jam, dan dukungan katalog offline.
 
-> [!NOTE]
-> **Starter Template Study Jam**: Repositori ini berisi cabang kerja (*branch*) modular dari Sesi 1 sampai Sesi 5. Kamu dapat menggunakan repositori ini untuk mengikuti jalannya workshop atau sebagai batu loncatan membangun proyek Capstone portofolio kamu.
+> **based by LuminaWalls** — SukiWalls dikembangkan dari prototipe pembelajaran LuminaWalls yang diberikan oleh **Dimas Dwi Ariyanto (@pavelc4)** dalam Study Jam GDGoC Widyatama.
 
 ---
 
@@ -27,17 +26,19 @@ Template ini menyediakan kerangka awal (*starter template*) dengan prinsip *true
 - **2-Column Stacking Card Gallery**: Galeri wallpaper dinamis dengan efek Scrim Gradient, chip kategori, dan kartu konten adaptif.
 - **Preferences Persistence**: Tema, status onboarding, dan gaya awal jam preview disimpan menggunakan **Jetpack DataStore Preferences**. Gaya jam ini hanya mengubah preview SukiWalls; jam layar kunci Android tetap mengikuti sistem.
 - **Preview 9:16**: Kartu wallpaper berasio 9:16 memiliki margin dari tepi layar dan area notch, serta bisa digeser untuk berganti gambar. Tombol kembali, Info, Selesai, nama wallpaper, author, dan kapsul Kunci/Beranda berada di dalam preview; navigasi serta toolbar ringkas Jam/Warna/Bayangan/Simpan ada di bawahnya. Lima gaya jam, warna, dan bayangan pratinjau mengikuti tema aplikasi dan Dynamic Color. Kontrol tetap dapat digulir pada layar pendek atau teks besar.
-- **Pilihan Layar Terpisah**: Selesai membuka halaman dengan preview Kunci dan Beranda berdampingan. Ketuk langsung masing-masing kartu untuk memilih atau membatalkannya, tanpa checkbox; bingkai dan warna kartu menunjukkan pilihan. Tombol Terapkan aktif setelah minimal satu layar dipilih. Hanya konfirmasi ini yang menjalankan penerapan wallpaper.
+- **Pilihan Layar Terpisah**: Selesai membuka halaman dengan preview Kunci dan Beranda berdampingan. Ketuk langsung masing-masing kartu untuk memilih atau membatalkannya, tanpa checkbox; bingkai dan warna kartu menunjukkan pilihan. Tombol **Pasang wallpaper** aktif setelah minimal satu layar dipilih. Hanya konfirmasi ini yang menjalankan penerapan wallpaper.
 - **Simpan ke Galeri**: Simpan gambar sumber ke `Pictures/SukiWalls/` dengan format/resolusi asli, indikator proses pada Simpan, dan toast sementara dengan retry atau aksi Buka. Toast tidak menggeser preview. Jam, warna, ikon, dan bayangan simulasi tidak masuk gambar yang disimpan atau diterapkan.
-- **About & Community**: Branding SukiWalls dengan `based by LuminaWalls`, cerita Study Jam bersama GDGoC Widyatama, satu kartu besar “The people behind it” untuk [Dimas Dwi Ariyanto (@pavelc4)](https://github.com/pavelc4) sebagai **Speaker On Study Jam Mobile Apps Development GDGoC Widyatama** dan pemberi prototipe tugas LuminaWalls, serta contributor dinamis. Kartu [Gustyx-Power](https://github.com/Gustyx-Power) sebagai **Member Contributor** berada di bawahnya; kredit lokal tetap tersedia offline.
+- **About & Community**: Halaman About memuat identitas SukiWalls, kredit `based by LuminaWalls`, cerita Study Jam GDGoC Widyatama, dan bagian “The people behind it”. Kredit pengajar dan Member Contributor tetap tersedia offline, dilengkapi contributor dari GitHub.
 - **Floating Navigation Bar**: Navigasi bawah melayang yang modern dengan animasi seleksi tab.
 - **Native Wallpaper Manager**: Ketuk preview Layar Utama (*Home Screen*), Layar Kunci (*Lock Screen*), atau keduanya pada halaman pilihan layar, lalu konfirmasi dengan **Pasang wallpaper**. Halaman menampilkan proses, keberhasilan, dan retry saat gagal; memilih target saja belum memasang gambar.
 - **Remote API & Asynchronous Image Loading**: Integrasi REST API Cloudflare Worker dan caching gambar berkecepatan tinggi dengan Coil.
-- **Production-Ready R8 Build**: Konfigurasi optimasi kompilasi APK rilis dengan ProGuard/R8 code shrinking dan resource shrinking.
+- **Build Rilis dengan R8**: Optimasi APK rilis melalui code shrinking dan resource shrinking.
 
-### REST API panitia — Sesi 5
+> Jam, warna jam, bayangan, dan ikon launcher pada preview adalah simulasi SukiWalls. Penyimpanan dan pemasangan hanya memakai gambar wallpaper asli; tampilan jam layar kunci Android tetap diatur oleh sistem.
 
-SukiWalls menggunakan API wajib dari [materi Sesi 5](https://doc-mobiledev.pages.dev/sesi-5/): `GET https://lumiwalls.pavelc4.workers.dev/wallpapers`. Respons dibaca dari objek `items`, dengan dukungan `nextCursor` jika katalog dipaginasi. Wallpaper panitia tampil lebih dulu, lalu seluruh 32 entri koleksi awal; ID yang sama hanya muncul sekali. Pencarian dan chip kategori bekerja pada katalog gabungan.
+### Katalog Wallpaper & Mode Offline
+
+SukiWalls mengintegrasikan REST API dari [materi Study Jam Sesi 5](https://doc-mobiledev.pages.dev/sesi-5/): `GET https://lumiwalls.pavelc4.workers.dev/wallpapers`. Katalog API digabung dengan koleksi bawaan tanpa menduplikasi ID. Pencarian dan chip kategori bekerja pada katalog gabungan.
 
 Home memakai `thumbUrl`, preview memakai `imageUrl`, dan penerapan/penyimpanan memakai `downloadUrl`. API dan Coil berbagi OkHttp client dengan timeout koneksi/baca 15 detik serta penanganan DNS dari panitia yang hanya berlaku untuk host LumiWalls. Host gambar lain tetap memakai DNS sistem.
 
@@ -45,31 +46,59 @@ Katalog API terakhir disimpan ke file aplikasi dan digunakan kembali saat offlin
 
 Gambar yang gagal menampilkan pesan sesuai konektivitas dan tombol retry per gambar; avatar memakai inisial lokal. Saat koneksi kembali, gambar gagal yang sedang tampil dicoba ulang sekali, sementara gambar yang berhasil tetap ditampilkan. Refresh di Home memperbarui metadata dan mengulang gambar gagal tanpa menghapus pencarian atau kategori aktif. Preview mempertahankan wallpaper pilihan saat gaya jam berubah. Penerapan tetap memuat sumber gambar asli dan hanya menyatakan berhasil setelah Android menerima wallpaper tersebut.
 
-Tes parser, pagination, pembatalan request, cache, repository, pencarian, pemilihan preview, dan penanganan hasil penerapan wallpaper dapat dijalankan dengan `./gradlew :app:testDebugUnitTest` (Windows: `.\gradlew.bat :app:testDebugUnitTest`). Rincian implementasi dan verifikasi ada di [rencana integrasi](doc/plans/2026-12-05-gdgoc-rest-api.md).
-
-Perilaku retry, pilihan Spotlight, default gaya jam, dan penggabungan contributor juga memiliki unit test. Desain terbaru ada di [desain setup, Spotlight, About, dan gambar offline](doc/design/2026-12-05-ui-motion-offline.md); hasil build dan pemeriksaan perangkat dicatat di [laporan verifikasi](doc/verification/2026-12-05-ui-motion-offline.md).
-
-Revisi terbaru mengikuti [desain preview 9:16 dan dua layar](doc/design/2026-12-06-preview-9x16-dual-target.md), menggantikan ukuran immersive dan sheet pada [desain One UI dan galeri](doc/design/2026-12-06-oneui-preview-gallery.md). Alur konfirmasi tetap mempertahankan jaminan [Studio Material](doc/design/2026-12-06-material-preview-studio.md). Penyimpanan galeri terpisah dari cache gambar: gambar jaringan diunduh dari sumber asli saat diperlukan, dibatasi 64 MiB per ekspor, dan file sementara dibersihkan. Izin tulis penyimpanan hanya diminta pada Android 8/9; perangkat lebih baru memakai MediaStore tanpa izin baca koleksi galeri. Jika izin ditolak permanen, tersedia **Buka pengaturan** dan petunjuk mengizinkan Penyimpanan; setelah kembali, pengguna menekan **Coba lagi** untuk menyimpan wallpaper yang sebelumnya dipilih. Jika toast error sudah hilang, tekan Simpan pada wallpaper tersebut untuk membuka kembali aksi pemulihannya.
-
-Hasil pengujian ketukan kartu, aksesibilitas, toast, dan audit perangkat dicatat dalam [laporan verifikasi preview terbaru](doc/verification/2026-12-06-preview-9x16-dual-target.md).
+Penyimpanan galeri terpisah dari cache gambar: gambar jaringan diunduh dari sumber asli saat diperlukan, dibatasi 64 MiB per ekspor, dan file sementara dibersihkan. Izin tulis penyimpanan hanya diminta pada Android 8/9; perangkat lebih baru memakai MediaStore tanpa izin baca koleksi galeri. Jika izin ditolak permanen, tersedia **Buka pengaturan** dan petunjuk mengizinkan Penyimpanan; setelah kembali, pengguna menekan **Coba lagi** untuk menyimpan wallpaper yang sebelumnya dipilih. Jika toast error sudah hilang, tekan Simpan pada wallpaper tersebut untuk membuka kembali aksi pemulihannya.
 
 ---
 
-## Pratinjau Layar Aplikasi
+## Screenshot
 
-Screenshot di bawah berasal dari versi sebelumnya; alur setup terbaru memiliki playground jam pada langkah 3 dan halaman Ready pada langkah 4. Bukti tampilan terbaru tersedia dalam laporan verifikasi.
+Seluruh gambar berikut tersedia di [`doc/assets`](doc/assets). Tampilan versi sebelumnya ditempatkan pada bagian arsip di bawah.
 
-| Setup Wizard (Langkah 1) | Pilih Tema Monet (Langkah 2) | Setup Selesai (Langkah 4) |
+### Setup Awal
+
+| Welcome | Pilihan Tema | Playground Jam | Ready |
+| :---: | :---: | :---: | :---: |
+| <img src="doc/assets/setup-welcome.jpg" alt="Halaman Welcome SukiWalls" width="180"> | <img src="doc/assets/setup-theme.jpg" alt="Pilihan tema sistem, terang, dan gelap" width="180"> | <img src="doc/assets/setup-char.jpg" alt="Playground lima gaya jam saat setup" width="180"> | <img src="doc/assets/setup-complete.jpg" alt="Halaman Ready setelah setup selesai" width="180"> |
+
+### Beranda & Pengaturan
+
+| Spotlight | Koleksi Wallpaper | Settings |
 | :---: | :---: | :---: |
-| ![Setup Welcome](doc/asset/setup-welcome.jpg) | ![Setup Theme](doc/asset/setup-theme.jpg) | ![Setup Complete](doc/asset/setup-complete.jpg) |
+| <img src="doc/assets/home.jpg" alt="Beranda SukiWalls dengan carousel Spotlight" width="220"> | <img src="doc/assets/home-1.jpg" alt="Galeri koleksi wallpaper dua kolom" width="220"> | <img src="doc/assets/settings.jpg" alt="Pengaturan tema dan opsi mengulang setup" width="220"> |
 
-| Galeri Utama (Home) | Pratinjau Wallpaper | Pasang Wallpaper (Dialog) |
+### Preview Layar Kunci & Beranda
+
+| Simulasi Layar Kunci | Simulasi Beranda | Penjelasan Simulasi |
 | :---: | :---: | :---: |
-| ![Home Gallery](doc/asset/home.jpg) | ![Wallpaper Preview](doc/asset/preview.jpg) | ![Apply Wallpaper Dialog](doc/asset/apply-dialog.jpg) |
+| <img src="doc/assets/screen-preview-lock.jpg" alt="Preview wallpaper 9:16 dengan simulasi layar kunci" width="220"> | <img src="doc/assets/screen-preview-launcher.jpg" alt="Preview wallpaper dengan simulasi ikon launcher" width="220"> | <img src="doc/assets/about-preview.jpg" alt="Penjelasan bahwa jam, warna, bayangan, dan ikon hanya simulasi" width="220"> |
 
-| Pengaturan Aplikasi (Settings) | Tim GDGoC & Kontributor (About) |
+### Toolbar Preview
+
+| Gaya Jam | Warna Jam | Simpan Gambar |
+| :---: | :---: | :---: |
+| <img src="doc/assets/toolbar-clock.jpg" alt="Pilihan lima gaya jam preview SukiWalls" width="220"> | <img src="doc/assets/toolbar-color.jpg" alt="Pilihan warna jam termasuk warna Monet" width="220"> | <img src="doc/assets/toolbar-saveimg.jpg" alt="Notifikasi gambar berhasil disimpan ke Pictures/SukiWalls" width="220"> |
+
+### Pilih Layar & Pasang Wallpaper
+
+Ketuk kartu **Kunci**, **Beranda**, atau keduanya, lalu tekan **Pasang wallpaper**. Setiap kartu bisa dipilih dan dibatalkan secara terpisah; tombol pemasangan nonaktif jika tidak ada layar yang dipilih.
+
+<p align="center">
+  <img src="doc/assets/screen-apply-walls.jpg" alt="Halaman pemilihan layar Kunci dan Beranda dengan kartu yang bisa diketuk" width="260">
+</p>
+
+### About & The People Behind It
+
+| Tentang SukiWalls | Pengajar & Member Contributor |
 | :---: | :---: |
-| ![Settings Screen](doc/asset/settings.jpg) | ![About Screen](doc/asset/about.jpg) |
+| <img src="doc/assets/about.jpg" alt="Halaman About SukiWalls dengan kredit based by LuminaWalls dan cerita GDGoC Widyatama" width="240"> | <img src="doc/assets/about-contribut.jpg" alt="Kredit Dimas Dwi Ariyanto dan Gustyx-Power pada The people behind it" width="240"> |
+
+### Arsip Tampilan Sebelumnya
+
+Dua screenshot ini mendokumentasikan tampilan sebelum preview 9:16 dan halaman pemilihan layar yang digunakan sekarang.
+
+| Preview Sebelumnya | Dialog Pemasangan Sebelumnya |
+| :---: | :---: |
+| <img src="doc/assets/preview.jpg" alt="Arsip tampilan preview wallpaper sebelum pembaruan" width="220"> | <img src="doc/assets/apply-dialog.jpg" alt="Arsip dialog pemasangan sebelum diganti halaman pemilihan layar" width="220"> |
 
 ---
 
@@ -89,12 +118,12 @@ Sebelum mulai, pastikan perangkat laptop kamu telah terpasang perlengkapan berik
 
 ## Cara Memulai (Quick Start)
 
-### 1. Fork & Clone Repositori
+### 1. Clone Repositori SukiWalls
 
-Fork repositori ini ke akun GitHub pribadimu, lalu clone ke komputer lokal:
+Clone proyek ke komputer lokal. Jika ingin berkontribusi melalui fork, ganti URL dengan repositori fork milikmu.
 
 ```bash
-git clone https://github.com/<username-kamu>/MobileDev.git
+git clone https://github.com/Gustyx-Power/MobileDev.git
 cd MobileDev
 ```
 
@@ -168,7 +197,7 @@ Referensi: [panduan resmi Android tentang koneksi ADB melalui Wi-Fi](https://dev
 
 ## Pengumpulan Capstone Project (Submission)
 
-Setelah menyelesaikan seluruh sesi dan mempersonalisasi aplikasimu:
+SukiWalls dikembangkan dalam rangka Study Jam GDGoC Widyatama. Untuk peserta yang memakai proyek ini sebagai referensi capstone, ikuti alur pengumpulan panitia:
 
 1. Pastikan seluruh commit terakhir sudah kamu push ke branch `main` repositori fork pribadimu.
 2. Kunjungi repositori portal pengumpulan: **[MobileDev](https://github.com/gdgocwidyatama/MobileDev)**.
@@ -177,13 +206,34 @@ Setelah menyelesaikan seluruh sesi dan mempersonalisasi aplikasimu:
 
 ---
 
-## Kredit & Pengajar
+## Pengujian
 
-- **Instruktur & Pengembang**: [Dimas Dwi Ariyanto](https://github.com/pavelc4) - *Tech Team Mobile Development*
+Unit test mencakup parser API, pagination, pembatalan request, cache, repository, pencarian, pemulihan state preview, pilihan layar, serta controller penyimpanan dan pemasangan wallpaper.
+
+```powershell
+.\gradlew.bat :app:testDebugUnitTest
+.\gradlew.bat :app:lintDebug
+.\gradlew.bat :app:assembleDebug :app:assembleDebugAndroidTest
+```
+
+Di macOS/Linux, gunakan `./gradlew` sebagai pengganti `.\gradlew.bat`. Perintah terakhir hanya membangun APK aplikasi dan APK pengujian.
+
+---
+
+## Kredit & Komunitas
+
+**based by LuminaWalls** — prototipe pembelajaran yang menjadi titik awal pengembangan SukiWalls.
+
+### The people behind it
+
+- **[Dimas Dwi Ariyanto (@pavelc4)](https://github.com/pavelc4)** — **Speaker On Study Jam Mobile Apps Development GDGoC Widyatama**, pemberi prototipe tugas LuminaWalls.
+- **[Gustyx-Power](https://github.com/Gustyx-Power)** — **Member Contributor**, pengembangan dan personalisasi SukiWalls.
 - **Penyelenggara**: [Google Developer Group (GDG) On Campus Widyatama University](https://github.com/gdgocwidyatama)
+
+Terima kasih kepada komunitas GDGoC Widyatama dan para contributor yang ikut mengembangkan proyek ini.
 
 ---
 
 ## Lisensi
 
-Proyek starter template ini didistribusikan di bawah lisensi terbuka [MIT License](LICENSE). Kamu bebas memodifikasi dan mengembangkan kode ini untuk keperluan Pribadi Atau Komersial.
+Kode sumber SukiWalls didistribusikan di bawah [MIT License](LICENSE), dengan tetap mempertahankan kredit LuminaWalls dan para kontributornya.
