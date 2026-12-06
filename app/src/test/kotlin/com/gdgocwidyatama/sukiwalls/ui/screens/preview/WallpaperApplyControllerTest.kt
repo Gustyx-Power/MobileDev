@@ -31,6 +31,66 @@ class WallpaperApplyControllerTest {
         return WallpaperApplyController.Saver.restore(saved)!!
     }
 
+    @Test fun `preparing changes to installing only when the loaded image is ready`() = runTest {
+        val controller = WallpaperApplyController().apply { open(original) }
+        controller.markInstalling()
+        assertEquals(WallpaperApplyStage.PREPARING, controller.stage)
+        controller.confirm { _, _ ->
+            assertTrue(controller.isApplying)
+            assertEquals(WallpaperApplyStage.PREPARING, controller.stage)
+            controller.markInstalling()
+            assertEquals(WallpaperApplyStage.INSTALLING, controller.stage)
+            assertEquals(WallpaperApplyStatus.APPLYING, controller.status)
+        }
+        assertEquals(WallpaperApplyStatus.SUCCESS, controller.status)
+    }
+
+    @Test fun `error returns to target selection without discarding the captured image`() = runTest {
+        val controller = WallpaperApplyController().apply { open(original); selectTarget(WallpaperTarget.LOCK) }
+        controller.confirm { _, _ -> controller.markInstalling(); throw IOException("Denied") }
+        assertFalse(controller.consumeSuccess())
+        controller.returnToSelection()
+        assertEquals(WallpaperApplyStatus.READY, controller.status)
+        assertEquals(original, controller.wallpaper)
+        assertEquals(WallpaperTarget.LOCK, controller.selectedTarget)
+        controller.confirm { image, target ->
+            assertEquals(WallpaperApplyStage.PREPARING, controller.stage)
+            assertEquals(original, image)
+            assertEquals(WallpaperTarget.LOCK, target)
+        }
+        assertTrue(controller.consumeSuccess())
+    }
+
+    @Test fun `success is consumed once and remains consumed after restoration`() = runTest {
+        val controller = WallpaperApplyController().apply { open(original) }
+        assertFalse(controller.consumeSuccess())
+        controller.confirm { _, _ -> }
+        val savedSuccess = with(WallpaperApplyController.Saver) { saverScope.save(controller) }!!
+        val restored = WallpaperApplyController.Saver.restore(savedSuccess)!!
+        assertTrue(restored.consumeSuccess())
+        assertFalse(restored.consumeSuccess())
+        assertFalse(restored.isVisible)
+        val saved = with(WallpaperApplyController.Saver) { saverScope.save(restored) }!!
+        assertFalse(WallpaperApplyController.Saver.restore(saved)!!.consumeSuccess())
+    }
+
+    @Test fun `installing restoration never replays work and starts next confirmation preparing`() = runTest {
+        val controller = WallpaperApplyController().apply { open(original); selectTarget(WallpaperTarget.HOME) }
+        val release = CompletableDeferred<Unit>()
+        val operation = launch { controller.confirm { _, _ -> controller.markInstalling(); release.await() } }
+        runCurrent()
+        controller.returnToSelection()
+        assertTrue(controller.isApplying)
+        val saved = with(WallpaperApplyController.Saver) { saverScope.save(controller) }!!
+        operation.cancel()
+        operation.join()
+        val restored = WallpaperApplyController.Saver.restore(saved)!!
+        assertEquals(WallpaperApplyStatus.READY, restored.status)
+        assertEquals(WallpaperApplyStage.PREPARING, restored.stage)
+        assertEquals(WallpaperTarget.HOME, restored.selectedTarget)
+        assertFalse(restored.consumeSuccess())
+    }
+
     @Test fun `empty restored selection never applies to both screens implicitly`() = runTest {
         val controller = restoredWithoutSelection()
         controller.confirm { _, _ -> fail("Unchecked screens must never reach the wallpaper boundary") }

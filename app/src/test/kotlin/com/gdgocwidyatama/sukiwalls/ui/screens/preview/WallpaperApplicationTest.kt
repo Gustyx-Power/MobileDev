@@ -7,6 +7,41 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class WallpaperApplicationTest {
+    @Test fun `image ready is reported after loading and before the system setter`() = runTest {
+        val events = mutableListOf<String>()
+        applyWallpaper(target = 2,
+            loadImage = { events += "load"; Any() },
+            onImageReady = { events += "ready" },
+            setImage = { _, target -> assertEquals(2, target); events += "set"; 1 })
+        assertEquals(listOf("load", "ready", "set"), events)
+    }
+
+    @Test fun `missing and cancelled loads never report image ready`() = runTest {
+        for (cancelled in listOf(false, true)) {
+            var ready = false
+            try {
+                applyWallpaper<Any>(target = 1,
+                    loadImage = { if (cancelled) throw CancellationException("Closed") else null },
+                    onImageReady = { ready = true },
+                    setImage = { _, _ -> fail("Missing image reached setter"); 1 })
+                fail("Loading must fail")
+            } catch (_: IOException) {
+            } catch (_: CancellationException) { }
+            assertFalse(ready)
+        }
+    }
+
+    @Test fun `cancellation in image ready callback cannot reach system setter`() = runTest {
+        var applied = false
+        try {
+            applyWallpaper(target = 3, loadImage = { Any() },
+                onImageReady = { throw CancellationException("Recreated") },
+                setImage = { _, _ -> applied = true; 1 })
+            fail("Cancellation must propagate")
+        } catch (_: CancellationException) { }
+        assertFalse(applied)
+    }
+
     @Test fun `positive wallpaper ID applies the loaded image to the requested target`() = runTest {
         val image = Any()
         val calls = mutableListOf<Pair<Any, Int>>()

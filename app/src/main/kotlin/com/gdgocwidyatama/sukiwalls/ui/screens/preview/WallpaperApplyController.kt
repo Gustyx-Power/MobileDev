@@ -20,6 +20,7 @@ internal enum class WallpaperTarget(val flag: Int) {
 }
 
 internal enum class WallpaperApplyStatus { READY, APPLYING, SUCCESS, ERROR }
+internal enum class WallpaperApplyStage { PREPARING, INSTALLING }
 
 /** The application page captures one image; only explicit confirmation crosses the system boundary. */
 @Stable
@@ -30,6 +31,8 @@ internal class WallpaperApplyController {
         private set
     var status by mutableStateOf(WallpaperApplyStatus.READY)
         private set
+    var stage by mutableStateOf(WallpaperApplyStage.PREPARING)
+        private set
 
     val isVisible: Boolean get() = wallpaper != null
     val isApplying: Boolean get() = status == WallpaperApplyStatus.APPLYING
@@ -38,6 +41,7 @@ internal class WallpaperApplyController {
         if (isApplying) return
         this.wallpaper = wallpaper
         status = WallpaperApplyStatus.READY
+        stage = WallpaperApplyStage.PREPARING
     }
 
     fun selectTarget(target: WallpaperTarget?) {
@@ -50,6 +54,25 @@ internal class WallpaperApplyController {
         if (isApplying) return
         wallpaper = null
         status = WallpaperApplyStatus.READY
+        stage = WallpaperApplyStage.PREPARING
+    }
+
+    fun markInstalling() {
+        if (isApplying) stage = WallpaperApplyStage.INSTALLING
+    }
+
+    fun returnToSelection() {
+        if (status == WallpaperApplyStatus.ERROR) {
+            status = WallpaperApplyStatus.READY
+            stage = WallpaperApplyStage.PREPARING
+        }
+    }
+
+    /** Clear the saved result before emitting navigation, including after recreation. */
+    fun consumeSuccess(): Boolean {
+        if (status != WallpaperApplyStatus.SUCCESS) return false
+        dismiss()
+        return true
     }
 
     suspend fun confirm(apply: suspend (Wallpaper, WallpaperTarget) -> Unit) {
@@ -57,9 +80,11 @@ internal class WallpaperApplyController {
         if (isApplying || status == WallpaperApplyStatus.SUCCESS) return
         coroutineContext.ensureActive()
         val target = selectedTarget ?: return
+        stage = WallpaperApplyStage.PREPARING
         status = WallpaperApplyStatus.APPLYING
         try {
             apply(image, target)
+            coroutineContext.ensureActive()
             status = WallpaperApplyStatus.SUCCESS
         } catch (cancelled: CancellationException) {
             status = WallpaperApplyStatus.READY
